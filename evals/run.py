@@ -489,7 +489,9 @@ def cmd_judge(a):
                 failures=sum(1 for r in results if not r.get("scores")),
                 grounding_mean=(sum(g) / len(g)) if g else None, completeness_mean=(sum(c) / len(c)) if c else None,
                 judge_cost_usd=str(sum(Decimal(str(x)) for x in costs)) if known else "unknown",
-                calibration="PENDING HUMAN CALIBRATION")
+                calibration="UNCALIBRATED (no human ratings yet)")
+    summ["prompt_file"] = f"judge_{judge_mod.RUBRIC_VERSION}_prompt.txt"
+    (out / summ["prompt_file"]).write_text(judge_mod.JUDGE_PROMPT, encoding="utf-8", newline="\n")
     write_json(out / f"judge_{judge_mod.RUBRIC_VERSION}_summary.json", summ)
     print(json.dumps(summ, indent=2))
 
@@ -514,23 +516,61 @@ def cmd_calibration_sheet(a):
 
 
 def cmd_agreement(a):
+    """Human vs LLM-judge agreement on the same outputs. Reports counts, exact/within-1 agreement, mean absolute
+    difference, quadratic-weighted kappa and every disagreement. Unrated or invalid rows are listed, never filled."""
     out = RUNS / a.run
     jf = out / f"judge_{judge_mod.RUBRIC_VERSION}.jsonl"
-    judged = {r["case_id"]: r for r in map(json.loads, jf.read_text().splitlines()) if r.get("scores")}
-    human = {}
-    with open(a.human, newline="", encoding="utf-8") as f:
+    judged = {r["case_id"]: r for r in map(json.loads, jf.read_text(encoding="utf-8").splitlines()) if r.get("scores")}
+    human, unrated, invalid = {}, [], []
+    with open(a.human, newline="", encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
             g, c = row.get("human_grounding_1to5", "").strip(), row.get("human_completeness_1to5", "").strip()
-            if g and c:
-                human[row["case_id"]] = (int(g), int(c))
+            if not g or not c:
+                unrated.append(row["case_id"])
+                continue
+            if g not in "12345" or c not in "12345" or len(g) != 1 or len(c) != 1:
+                invalid.append(row["case_id"])
+                continue
+            human[row["case_id"]] = dict(grounding=int(g), completeness=int(c), notes=row.get("notes") or "",
+                                         rater=row.get("rater") or "")
     common = sorted(set(human) & set(judged))
     if not common:
-        sys.exit("No human scores found: calibration remains PENDING HUMAN CALIBRATION.")
-    res = {}
-    for i, dim in enumerate(("grounding", "completeness")):
-        diffs = [abs(human[c][i] - judged[c]["scores"][dim]) for c in common]
-        res[dim] = dict(n=len(common), exact=sum(d == 0 for d in diffs) / len(diffs),
-                        within_1=sum(d <= 1 for d in diffs) / len(diffs), mean_abs_diff=sum(diffs) / len(diffs))
+        sys.exit("No usable human ratings: judge scores remain UNCALIBRATED.")
+
+    def qwk(x, y, k=5):
+        import itertools
+        n = len(x)
+        O = [[0] * k for _ in range(k)]
+        for i, j in zip(x, y):
+            O[i - 1][j - 1] += 1
+        hx = [sum(r) for r in O]
+        hy = [sum(O[i][j] for i in range(k)) for j in range(k)]
+        num = sum(((i - j) ** 2 / (k - 1) ** 2) * O[i][j] for i, j in itertools.product(range(k), range(k)))
+        den = sum(((i - j) ** 2 / (k - 1) ** 2) * hx[i] * hy[j] / n for i, j in itertools.product(range(k), range(k)))
+        return None if den == 0 else 1 - num / den
+
+    res = dict(run=a.run, rubric=judge_mod.RUBRIC_VERSION, human_csv=Path(a.human).name, n_compared=len(common),
+               unrated=sorted(unrated), invalid=sorted(invalid),
+               judge_failed_or_missing=sorted(set(human) - set(judged)), dims={}, disagreements=[])
+    for dim in ("grounding", "completeness"):
+        hs = [human[c][dim] for c in common]
+        js = [judged[c]["scores"][dim] for c in common]
+        diffs = [abs(h - j) for h, j in zip(hs, js)]
+        res["dims"][dim] = dict(exact=f"{sum(d == 0 for d in diffs)}/{len(diffs)}",
+                                within_1=f"{sum(d <= 1 for d in diffs)}/{len(diffs)}",
+                                mean_abs_diff=round(sum(diffs) / len(diffs), 3),
+                                human_mean=round(sum(hs) / len(hs), 2), judge_mean=round(sum(js) / len(js), 2),
+                                quadratic_weighted_kappa=(lambda v: None if v is None else round(v, 3))(qwk(hs, js)))
+    for c in common:
+        h, j = human[c], judged[c]["scores"]
+        if h["grounding"] != j["grounding"] or h["completeness"] != j["completeness"]:
+            res["disagreements"].append(dict(case_id=c, human=[h["grounding"], h["completeness"]],
+                                             judge=[j["grounding"], j["completeness"]], human_notes=h["notes"],
+                                             judge_unsupported=j.get("unsupported_claims"),
+                                             judge_missing=j.get("missing_points"),
+                                             judge_rationale=j.get("rationale")))
+    res["status"] = ("CALIBRATION MEASURED on {} outputs by one rater; small sample, not proof of reliability"
+                     .format(len(common)))
     write_json(out / f"judge_{judge_mod.RUBRIC_VERSION}_agreement.json", res)
     print(json.dumps(res, indent=2))
 
