@@ -1,0 +1,146 @@
+{
+  "as_of": "2026-11-15",
+  "vendors": [
+    {
+      "vendor_id": "V001",
+      "name": "Nordlicht Logistik GmbH",
+      "country": "DE",
+      "currency": "EUR",
+      "iban": "DE44 5001 0517 5407 3249 31",
+      "swift": "NLLGDEFFXXX",
+      "account_name": "Nordlicht Logistik GmbH",
+      "requires_po": true
+    },
+    {
+      "vendor_id": "V002",
+      "name": "Tejo Freight Lda",
+      "country": "PT",
+      "currency": "EUR",
+      "iban": "PT50 0002 0123 1234 5678 9015 4",
+      "swift": "TEJOPTPLXXX",
+      "account_name": "Tejo Freight Lda",
+      "requires_po": true
+    },
+    {
+      "vendor_id": "V003",
+      "name": "Marigold Packaging Ltd",
+      "country": "GB",
+      "currency": "GBP",
+      "iban": "GB29 MRGD 6016 1331 9268 19",
+      "swift": "MRGDGB2LXXX",
+      "account_name": "Marigold Packaging Ltd",
+      "requires_po": true
+    },
+    {
+      "vendor_id": "V004",
+      "name": "Lumen Port Services Pte Ltd",
+      "country": "SG",
+      "currency": "SGD",
+      "iban": "SG12 LUMN 0000 1234 5678 90",
+      "swift": "LUMNSGSGXXX",
+      "account_name": "Lumen Port Services Pte Ltd",
+      "requires_po": true
+    },
+    {
+      "vendor_id": "V005",
+      "name": "Vistula Warehousing Sp. z o.o.",
+      "country": "PL",
+      "currency": "PLN",
+      "iban": "PL61 1090 1014 0000 0712 1981 2874",
+      "swift": "VSTWPLPWXXX",
+      "account_name": "Vistula Warehousing Sp. z o.o.",
+      "requires_po": true
+    },
+    {
+      "vendor_id": "V006",
+      "name": "Sierra Azul Transportes SA de CV",
+      "country": "MX",
+      "currency": "MXN",
+      "iban": "MX21 0123 4567 8901 2345 67",
+      "swift": "SIAZMXMMXXX",
+      "account_name": "Sierra Azul Transportes SA de CV",
+      "requires_po": true
+    },
+    {
+      "vendor_id": "V007",
+      "name": "Great Lakes Pallet Co.",
+      "country": "US",
+      "currency": "USD",
+      "iban": "US00 GLPC 0210 0002 1123 4567",
+      "swift": "GLPCUS33XXX",
+      "account_name": "Great Lakes Pallet Co.",
+      "requires_po": false
+    },
+    {
+      "vendor_id": "V008",
+      "name": "Fjordline Customs AS",
+      "country": "NO",
+      "currency": "NOK",
+      "iban": "NO93 8601 1117 947",
+      "swift": "FJCUNOKKXXX",
+      "account_name": "Fjordline Customs AS",
+      "requires_po": true
+    }
+  ],
+  "purchase_orders": [
+    {
+      "po_number": "PO-750977",
+      "vendor_id": "V008",
+      "currency": "NOK",
+      "amount_remaining": "77756.65"
+    },
+    {
+      "po_number": "PO-646105",
+      "vendor_id": "V001",
+      "currency": "EUR",
+      "amount_remaining": "35191.62"
+    },
+    {
+      "po_number": "PO-635595",
+      "vendor_id": "V006",
+      "currency": "MXN",
+      "amount_remaining": "35595.10"
+    },
+    {
+      "po_number": "PO-610176",
+      "vendor_id": "V007",
+      "currency": "USD",
+      "amount_remaining": "21627.92"
+    }
+  ],
+  "prior_invoices": [
+    {
+      "vendor_id": "V001",
+      "invoice_number": "HIST-60316",
+      "invoice_date": "2026-08-31",
+      "total": "8323.11",
+      "currency": "EUR",
+      "po_reference": null
+    },
+    {
+      "vendor_id": "V001",
+      "invoice_number": "HIST-38580",
+      "invoice_date": "2026-03-11",
+      "total": "2628.65",
+      "currency": "EUR",
+      "po_reference": null
+    },
+    {
+      "vendor_id": "V003",
+      "invoice_number": "HIST-15947",
+      "invoice_date": "2026-08-19",
+      "total": "8082.96",
+      "currency": "GBP",
+      "po_reference": null
+    },
+    {
+      "vendor_id": "V003",
+      "invoice_number": "HIST-74534",
+      "invoice_date": "2026-04-29",
+      "total": "6360.56",
+      "currency": "GBP",
+      "po_reference": null
+    }
+  ],
+  "note": "Synthetic, isolated reference data for this case only."
+}

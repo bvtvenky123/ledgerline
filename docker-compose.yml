@@ -1,0 +1,13 @@
+# Quickstart:  docker compose up --build   ->  http://localhost:8000
+# Defaults to replay mode (no paid calls). Optional secrets are read from .env if present.
+services:
+  ledgerline:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+      LIVE_CALLS_ENABLED: "false"
+    env_file:
+      - path: .env
+        required: false

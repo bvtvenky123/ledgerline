@@ -1,0 +1,20 @@
+# secrets
+.env
+.env.*
+!.env.example
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# runtime state (SQLite, uploads, spend ledger)
+var/
+# frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+app/static/
+# os/editor
+.DS_Store
+Thumbs.db
+.vscode/
