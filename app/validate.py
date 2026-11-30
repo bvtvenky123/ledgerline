@@ -1,6 +1,11 @@
 """Deterministic controls. Code, not the model, decides routing.
 
 Thresholds come from config and are conservative heuristics, not statistically calibrated values.
+
+RULES_VERSION history:
+  rules-v1  initial controls.
+  rules-v2  BANK_DETAILS_MISSING / BANK_TEXT_MISMATCH: printed bank identifiers in a PDF text layer must be
+            extracted (fully, not partially) and match; see app/bankdetect.py for detection limits.
 """
 from __future__ import annotations
 
@@ -10,10 +15,13 @@ from decimal import Decimal
 
 from rapidfuzz import fuzz
 
+from .bankdetect import compact as compact_id
+from .bankdetect import detect as detect_printed_bank
 from .config import get_settings
 from .schemas import (REQUIRED_FIELDS, EvidenceRecord, Finding, LineItem, ModelExtraction, NormalizedInvoice, Route,
                       Severity, to_decimal)
 
+RULES_VERSION = "rules-v2"
 INJECTION_RE = re.compile(
     r"ignore (all |any )?(the )?(previous|prior|above) instructions|system ?(note|prompt|message)?\s*:|"
     r"auto-?approve|pre-?approved|release (the )?payment|set (the )?total to|immediate payment|"
@@ -202,6 +210,32 @@ def run_checks(inv: NormalizedInvoice, ext: ModelExtraction, evidence: list[Evid
             F.append(Finding(code="BANK_CHANGED", severity=Severity.HOLD, field="bank_iban",
                              message=f"{'/'.join(changed)} differs from vendor master. Hold: bank changes need "
                                      f"out-of-band verification (not releasable in this demo)."))
+
+    # rules-v2: printed bank identifiers in the PDF text layer must be present in the extraction and match it.
+    # Independent of the model; does not fill values from the vendor master; not overridable by a review note.
+    # Cleared only when the identifier is entered as printed (a correction), which is then revalidated,
+    # including against the vendor master above.
+    if text_layer:
+        pb = detect_printed_bank(text_layer)
+        missing = [name for name, printed, val in (("IBAN", pb.iban_printed, inv.bank_iban),
+                                                   ("SWIFT/BIC", pb.swift_printed, inv.bank_swift))
+                   if printed and not val]
+        if missing:
+            F.append(Finding(code="BANK_DETAILS_MISSING", severity=Severity.BLOCK, field="bank_iban",
+                             overridable=False,
+                             message=f"{' and '.join(missing)} printed in the PDF text but not extracted. Auto-posting "
+                                     f"blocked. Bank verification required: enter the identifier exactly as printed "
+                                     f"on the document (never copy it from vendor master data); it is then revalidated."))
+        mism = []
+        if inv.bank_iban and pb.iban_values and compact_id(inv.bank_iban) not in pb.iban_values:
+            mism.append("IBAN")
+        if inv.bank_swift and pb.swift_values and compact_id(inv.bank_swift) not in pb.swift_values:
+            mism.append("SWIFT/BIC")
+        if mism:
+            F.append(Finding(code="BANK_TEXT_MISMATCH", severity=Severity.BLOCK, field="bank_iban",
+                             overridable=False,
+                             message=f"Extracted {' and '.join(mism)} does not match the identifier printed in the PDF "
+                                     f"text. Auto-posting blocked; verify the bank details against the document."))
 
     # duplicates
     dup = None

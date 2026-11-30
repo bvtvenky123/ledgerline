@@ -14,7 +14,7 @@ from .files import DocumentInput
 from .schemas import Finding, PipelineResult, Route, Severity
 from .validate import decide_route, normalize, run_checks
 
-PIPELINE_VERSION = "pipeline-v1"
+PIPELINE_VERSION = "pipeline-v2"  # v2: rules-v2 (bank identifiers checked against PDF source text)
 
 
 def process(doc: DocumentInput, fixtures: dict, extractor: Extractor, extra_prior: list[dict] | None = None,

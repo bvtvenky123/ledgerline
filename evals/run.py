@@ -38,6 +38,7 @@ from app.config import get_settings  # noqa: E402
 from app.extract import PROMPT_HASH, PROMPT_VERSION, SYSTEM_PROMPT, OpenAIExtractor  # noqa: E402
 from app.files import load_document  # noqa: E402
 from app.pipeline import PIPELINE_VERSION, process  # noqa: E402
+from app.validate import RULES_VERSION  # noqa: E402
 from evals import judge as judge_mod  # noqa: E402
 from evals.labels import ReviewError, apply_review, dev_fully_reviewed  # noqa: E402
 from evals.scoring import aggregate, buckets, cost_summary, pct, score_case  # noqa: E402
@@ -167,7 +168,7 @@ def cmd_run(a):
     manifest = dict(run_id=run_id, label=a.label, split=a.set, case_ids=ids,
                     case_subset=bool(getattr(a, "cases", None)), started_at=started,
                     model_id=s.openai_model, prompt_version=PROMPT_VERSION, prompt_hash=PROMPT_HASH,
-                    pipeline_version=PIPELINE_VERSION, dataset_hash=sp["dataset_hash"],
+                    pipeline_version=PIPELINE_VERSION, rules_version=RULES_VERSION, dataset_hash=sp["dataset_hash"],
                     labels_file=f"labels_{a.labels}.jsonl", labels_hash=file_hash(GOLD / f"labels_{a.labels}.jsonl"),
                     code_version=code_version(), config=config_snapshot(), langfuse_enabled=s.langfuse_enabled,
                     heldout_notice=("Held-out run after freeze." if a.set == "heldout" else None))
