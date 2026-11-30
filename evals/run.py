@@ -141,11 +141,11 @@ def cmd_run(a):
             sys.exit("Code or prompt changed since freeze; held-out run refused. Re-freeze explicitly (and disclose).")
     if not (GOLD / f"labels_{a.labels}.jsonl").exists():
         sys.exit(f"Labels version {a.labels} not found.")
-    if a.set == "dev":
-        ok, pending = dev_fully_reviewed(a.labels)
+    if a.set in ("dev", "heldout"):
+        ok, pending = dev_fully_reviewed(a.labels, a.set)
         if not ok and not a.allow_unreviewed_labels:
-            sys.exit(f"Dev evaluation needs human-reviewed, frozen labels. labels_{a.labels}: "
-                     f"{len(pending)} dev case(s) not reviewed or version not frozen. "
+            sys.exit(f"{a.set} evaluation needs human-reviewed, frozen labels. labels_{a.labels}: "
+                     f"{len(pending)} {a.set} case(s) not reviewed or version not frozen: {pending}. "
                      "Complete the label review and run apply-label-review first.")
     if not a.live:
         sys.exit("Evaluation requires real model calls: pass --live (and LIVE_CALLS_ENABLED=true). "
@@ -335,7 +335,15 @@ def cmd_freeze(a):
     if man["prompt_hash"] != PROMPT_HASH or man["code_version"]["app_code_hash"] != cv["app_code_hash"]:
         sys.exit("Current code/prompt differ from that run; freeze must match the run being frozen.")
     write_json(FREEZE, dict(frozen_at=datetime.now(timezone.utc).isoformat(), from_run=a.run,
-                            prompt_hash=PROMPT_HASH, app_code_hash=cv["app_code_hash"], config=config_snapshot()))
+                            git_commit_of_run=man["code_version"].get("git_commit"),
+                            prompt_version=PROMPT_VERSION, prompt_hash=PROMPT_HASH,
+                            rules_version=RULES_VERSION, pipeline_version=PIPELINE_VERSION,
+                            model_id=man["model_id"], app_code_hash=cv["app_code_hash"],
+                            dataset_hash=man["dataset_hash"], dev_labels_file=man["labels_file"],
+                            dev_labels_hash=man["labels_hash"], config=config_snapshot(),
+                            scope="Evaluation implementation = everything under app/ (hash above) + prompt + "
+                                  "config. Later docs/deployment commits must not change app/; the held-out "
+                                  "run refuses to start if the app code hash or prompt hash differs."))
     print(f"Frozen dev choices from {a.run}.")
 
 
@@ -532,15 +540,15 @@ def cmd_apply_label_review(a):
     edits = json.loads(Path(a.rationale_edits).read_text(encoding="utf-8")) if a.rationale_edits else None
     try:
         s = apply_review(src, a.from_version, a.to_version, rationale_edits=edits,
-                         reviewer_profile=a.reviewer_profile)
+                         reviewer_profile=a.reviewer_profile, split=a.split)
     except ReviewError as e:
         sys.exit(f"Label review not applied: {e}")
     # keep the reviewer's completed CSV with the version it produced (immutable record)
-    rec = ROOT / "evals" / "review" / f"label_review_dev_{a.to_version}_completed.csv"
+    rec = ROOT / "evals" / "review" / f"label_review_{a.split}_{a.to_version}_completed.csv"
     if not rec.exists():
         rec.write_bytes(src.read_bytes())
     print(json.dumps(s, indent=2))
-    print(f"Frozen labels_{a.to_version}.jsonl ({s['dev_reviewed']}/{s['dev_total']} dev cases human-reviewed, "
+    print(f"Frozen labels_{a.to_version}.jsonl ({s['split_reviewed']}/{s['split_total']} {a.split} cases human-reviewed, "
           f"{s['corrected']} corrected, {s['n_changes']} changes logged).")
 
 
@@ -563,6 +571,7 @@ def main():
     al.add_argument("--to-version", default="v1.1")
     al.add_argument("--rationale-edits", help="JSON file: [{case_id, rationale, requested_by, reason}]")
     al.add_argument("--reviewer-profile", help="who reviewed and how (recorded in the freeze file)")
+    al.add_argument("--split", choices=["dev", "heldout"], default="dev")
     e = sub.add_parser("estimate")
     e.add_argument("--set", choices=["sample5", "dev", "heldout"], required=True)
     rs = sub.add_parser("rescore")

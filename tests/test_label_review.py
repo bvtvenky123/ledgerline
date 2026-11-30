@@ -49,7 +49,7 @@ def write_csv(g, tmp_path, overrides=None, decision="accepted"):
 
 def test_incomplete_review_refused_and_nothing_written(gold, tmp_path):
     p = write_csv(gold, tmp_path, {"H03": dict(decision="unsure"), "D01": dict(decision="pending")})
-    with pytest.raises(L.ReviewError, match="2 development case"):
+    with pytest.raises(L.ReviewError, match="2 dev case"):
         L.apply_review(p)
     assert not (gold / "labels_v1.1.jsonl").exists()
 
@@ -118,3 +118,42 @@ def test_review_page_builder_never_reads_predictions():
     code = src.split('TEMPLATE = r"""')[0]
     for forbidden in ('"runs"', "RUNS", "predictions.jsonl", "scored.jsonl", "replay"):
         assert forbidden not in code, forbidden
+
+
+def write_heldout_csv(g, tmp_path, src="labels_v1.jsonl", overrides=None):
+    h = hashlib.sha256((g / src).read_bytes()).hexdigest()
+    lb = {l["case_id"]: l for l in map(json.loads, (g / src).read_text().splitlines())}
+    ids = json.loads((g / "splits.json").read_text())["heldout"]
+    p = tmp_path / "review_heldout.csv"
+    with p.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, COLS)
+        w.writeheader()
+        for cid in ids:
+            row = dict(case_id=cid, decision="accepted", reviewer="TT", reviewed_at="2026-11-30T05:00:00Z",
+                       field_corrections_json="", line_items_ok="yes", expected_route=lb[cid]["expected_route"],
+                       expected_flags=", ".join(lb[cid]["expected_flags"]), notes="", labels_sha256=h)
+            row.update((overrides or {}).get(cid, {}))
+            w.writerow(row)
+    return p
+
+
+def test_heldout_review_flags_unresolved_and_writes_nothing(gold, tmp_path):
+    p = write_heldout_csv(gold, tmp_path, overrides={"H06": dict(decision="unsure"), "E08": dict(decision="pending")})
+    with pytest.raises(L.ReviewError, match=r"2 heldout case\(s\) not reviewed yet.*E08.*H06"):
+        L.apply_review(p, "v1", "v1.2", split="heldout")
+    assert not (gold / "labels_v1.2.jsonl").exists()
+
+
+def test_heldout_review_marks_only_heldout_and_keeps_dev(gold, tmp_path):
+    p = write_heldout_csv(gold, tmp_path)
+    s = L.apply_review(p, "v1", "v1.2", split="heldout")
+    new, old = labs(gold, "v1.2"), labs(gold)
+    sp = json.loads((gold / "splits.json").read_text())
+    assert s["heldout_reviewed"] == 20 and s["split"] == "heldout"
+    assert all(new[c]["review_status"] == "HUMAN_REVIEWED" for c in sp["heldout"])
+    assert all(new[c]["expected"] == old[c]["expected"] for c in sp["dev"])
+    assert L.dev_fully_reviewed("v1.2", "heldout")[0]
+    # a dev case in a held-out CSV is refused
+    p2 = write_heldout_csv(gold, tmp_path, overrides={"H06": dict(case_id="H03")})
+    with pytest.raises(L.ReviewError):
+        L.apply_review(p2, "v1", "v1.3", split="heldout")

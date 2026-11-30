@@ -1,11 +1,12 @@
-"""Build a self-contained, local, BLIND label-review page for the 30 development cases.
+"""Build a self-contained, local, BLIND label-review page for one split (development or held-out).
 
 Inputs: generated labels (evals/golden/labels_v1.jsonl), the case documents and their reference data.
 It never reads evals/runs, so no model prediction can appear in the page.
-Output: evals/review/label_review_dev.html (gitignored; open it in a browser, no server needed).
+Output: evals/review/label_review_<split>.html (gitignored; open it in a browser, no server needed).
 The page exports a CSV that `python -m evals.run apply-label-review --csv <file>` turns into versioned labels.
 
-Usage: python scripts/build_label_review.py
+Usage: python scripts/build_label_review.py                       # dev, from labels_v1
+       python scripts/build_label_review.py heldout v1.1          # held-out, from labels_v1.1
 """
 from __future__ import annotations
 
@@ -25,7 +26,6 @@ from PIL import Image  # noqa: E402
 from app.schemas import FIELD_NAMES, REQUIRED_FIELDS  # noqa: E402
 
 GOLD = ROOT / "evals" / "golden"
-OUT = ROOT / "evals" / "review" / "label_review_dev.html"
 SEEN_IN_CHAT = {"H02", "H04", "X01", "X02", "E03"}  # sample-5 results were discussed before this review
 
 
@@ -56,11 +56,16 @@ def context_for(label: dict, fixtures: dict) -> dict:
 
 
 def main():
-    labels_path = GOLD / "labels_v1.jsonl"
+    split = sys.argv[1] if len(sys.argv) > 1 else "dev"
+    version = sys.argv[2] if len(sys.argv) > 2 else "v1"
+    if split not in ("dev", "heldout"):
+        sys.exit("split must be dev or heldout")
+    out_path = ROOT / "evals" / "review" / f"label_review_{split}.html"
+    labels_path = GOLD / f"labels_{version}.jsonl"
     labels = {l["case_id"]: l for l in map(json.loads, labels_path.read_text(encoding="utf-8").splitlines())}
-    dev = json.loads((GOLD / "splits.json").read_text(encoding="utf-8"))["dev"]
+    ids = json.loads((GOLD / "splits.json").read_text(encoding="utf-8"))[split]
     cases = []
-    for cid in dev:
+    for cid in ids:
         lab = labels[cid]
         d = ROOT / "data" / "cases" / cid
         doc = next(p for p in d.iterdir() if p.name.startswith("document"))
@@ -73,14 +78,16 @@ def main():
             vendor_id=exp.get("vendor_id"), expected_route=lab["expected_route"],
             expected_flags=lab.get("expected_flags") or [], expected_duplicate=lab.get("expected_duplicate"),
             rationale=lab.get("rationale"), context=context_for(lab, fx), seen_in_chat=cid in SEEN_IN_CHAT))
-    meta = dict(labels_file=labels_path.name,
+    meta = dict(split=split, split_title=("held-out set" if split == "heldout" else "development set"),
+                labels_file=labels_path.name,
                 labels_sha256=hashlib.sha256(labels_path.read_bytes()).hexdigest(),
                 required=sorted(REQUIRED_FIELDS), fields=list(FIELD_NAMES),
                 routes=["auto_post", "review", "hold_bank", "duplicate", "error"])
     html = TEMPLATE.replace("/*__DATA__*/null", json.dumps(dict(meta=meta, cases=cases)))
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(html, encoding="utf-8")
-    print(f"Wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1e6:.1f} MB, {len(cases)} dev cases). "
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(html, encoding="utf-8")
+    print(f"Wrote {out_path} ({out_path.stat().st_size / 1e6:.1f} MB, {len(cases)} {split} cases from "
+          f"{labels_path.name}). "
           f"Predictions are not included (evals/runs is never read).")
 
 
@@ -114,7 +121,7 @@ td input{width:100%;padding:4px 6px;border:1px solid var(--bd);border-radius:5px
 @media (max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none;display:flex;flex-wrap:wrap}nav button{width:auto}main{grid-template-columns:1fr}.doc{position:static;max-height:none}}
 </style></head><body>
 <header>
-  <h1>Ledgerline · blind label review (development set, 30 cases)</h1>
+  <h1 id="title">Ledgerline · blind label review</h1>
   <span class="pill" id="prog"></span>
   <span class="pill">Model predictions are not in this page</span>
   <label class="row note">Reviewer initials <input id="reviewer" size="6" style="padding:4px 6px;border:1px solid var(--bd);border-radius:5px;background:var(--bg)"></label>
@@ -124,7 +131,8 @@ td input{width:100%;padding:4px 6px;border:1px solid var(--bd);border-radius:5px
 <div class="wrap"><nav id="nav"></nav><main id="main"></main></div>
 <script>
 const DATA = /*__DATA__*/null;
-const KEY = "ll-label-review-" + DATA.meta.labels_sha256.slice(0, 12);
+const KEY = "ll-label-review-" + DATA.meta.split + "-" + DATA.meta.labels_sha256.slice(0, 12);
+document.getElementById("title").textContent = `Ledgerline · blind label review (${DATA.meta.split_title}, ${DATA.cases.length} cases)`;
 let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { S = {}; }
 let cur = 0;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -221,7 +229,7 @@ document.getElementById("export").onclick = () => {
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
-  a.download = "ledgerline_label_review_dev.csv"; a.click();
+  a.download = `ledgerline_label_review_${DATA.meta.split}.csv`; a.click();
 };
 
 function parseCSV(t) {

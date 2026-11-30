@@ -72,7 +72,7 @@ def load_review_csv(path: Path) -> dict[str, dict]:
 
 def apply_review(csv_path: Path, src_version: str = "v1", new_version: str = "v1.1",
                  require_complete: bool = True, rationale_edits: list[dict] | None = None,
-                 reviewer_profile: str | None = None) -> dict:
+                 reviewer_profile: str | None = None, split: str = "dev") -> dict:
     """rationale_edits: [{case_id, rationale, requested_by, reason}] - explanatory text only; never changes
     expected values, route or flags. Each edit is logged like any other change."""
     src = GOLD / f"labels_{src_version}.jsonl"
@@ -83,7 +83,10 @@ def apply_review(csv_path: Path, src_version: str = "v1", new_version: str = "v1
         raise ReviewError(f"{dst.name} already exists; label versions are immutable. Use a new version name.")
     src_hash = sha256(src)
     labels = [json.loads(l) for l in src.read_text(encoding="utf-8").splitlines()]
-    dev = set(json.loads((GOLD / "splits.json").read_text(encoding="utf-8"))["dev"])
+    sp = json.loads((GOLD / "splits.json").read_text(encoding="utf-8"))
+    if split not in ("dev", "heldout"):
+        raise ReviewError(f"unknown split {split}")
+    dev = set(sp[split])  # the split under review (named `dev` for history; may be held-out)
     review = load_review_csv(csv_path)
 
     stale = {r["labels_sha256"] for r in review.values() if r["labels_sha256"]} - {src_hash}
@@ -92,10 +95,10 @@ def apply_review(csv_path: Path, src_version: str = "v1", new_version: str = "v1
                           f"labels_{src_version}.jsonl. Rebuild the page and re-import the CSV.")
     unknown = set(review) - dev
     if unknown:
-        raise ReviewError(f"CSV contains non-development cases: {sorted(unknown)}")
+        raise ReviewError(f"CSV contains cases outside the {split} split: {sorted(unknown)}")
     missing = sorted(c for c in dev if review.get(c, {}).get("decision") not in DECIDED)
     if require_complete and missing:
-        raise ReviewError(f"{len(missing)} development case(s) not reviewed yet (pending/unsure): {missing}")
+        raise ReviewError(f"{len(missing)} {split} case(s) not reviewed yet (pending/unsure): {missing}")
 
     out, changes = [], []
     now = datetime.now(timezone.utc).isoformat()
@@ -154,7 +157,7 @@ def apply_review(csv_path: Path, src_version: str = "v1", new_version: str = "v1
             if ed["case_id"] != cid:
                 continue
             if cid not in dev:
-                raise ReviewError(f"{cid}: rationale edits are limited to development cases")
+                raise ReviewError(f"{cid}: rationale edits are limited to the split under review")
             if ed["rationale"] != lab.get("rationale"):
                 changes.append(dict(case_id=cid, what="rationale", old=lab.get("rationale"), new=ed["rationale"],
                                     reviewer=ed["requested_by"], note=ed["reason"], reviewed_at=now))
@@ -170,22 +173,28 @@ def apply_review(csv_path: Path, src_version: str = "v1", new_version: str = "v1
         version=new_version, frozen_at=now, source=f"labels_{src_version}.jsonl", source_sha256=src_hash,
         labels_sha256=sha256(dst), changes_file=changes_path.name, changes_sha256=sha256(changes_path),
         review_csv=csv_path.name, review_csv_sha256=sha256(csv_path),
-        dev_reviewed=len([c for c in reviewed if c in dev]), dev_total=len(dev),
+        split=split, split_reviewed=len([c for c in reviewed if c in dev]), split_total=len(dev),
+        dev_reviewed=len([c for c in reviewed if c in set(sp["dev"])]), dev_total=len(sp["dev"]),
+        heldout_reviewed=len([c for c in reviewed if c in set(sp["heldout"])]), heldout_total=len(sp["heldout"]),
         accepted=sum(1 for l in out if l.get("review_decision") == "accepted"),
         corrected=sum(1 for l in out if l.get("review_decision") == "corrected"),
-        n_changes=len(changes), heldout_status="unchanged, PENDING_HUMAN_REVIEW",
+        n_changes=len(changes),
+        other_split_status=("held-out labels copied unchanged" if split == "dev"
+                            else "development labels copied unchanged from source version"),
         reviewers=sorted({l["reviewer"] for l in out if l.get("reviewer")}),
         reviewer_profile=reviewer_profile,
         rationale_edits=len([c for c in changes if c["what"] == "rationale"]),
-        note="Reviewed blind to model predictions via the generated review page. Sample-5 cases (H02, H04, "
-             "X01, X02, E03) had model results discussed in chat before review.")
+        note=("Reviewed blind to model predictions via the generated review page. Sample-5 cases (H02, H04, "
+              "X01, X02, E03) had model results discussed in chat before review." if split == "dev" else
+              "Held-out labels reviewed blind via the generated review page. No held-out model run existed "
+              "at review time."))
     freeze_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n")
     return summary
 
 
-def dev_fully_reviewed(version: str) -> tuple[bool, list[str]]:
+def dev_fully_reviewed(version: str, split: str = "dev") -> tuple[bool, list[str]]:
     p = GOLD / f"labels_{version}.jsonl"
-    dev = set(json.loads((GOLD / "splits.json").read_text(encoding="utf-8"))["dev"])
+    dev = set(json.loads((GOLD / "splits.json").read_text(encoding="utf-8"))[split])
     labs = {l["case_id"]: l for l in map(json.loads, p.read_text(encoding="utf-8").splitlines())}
     pending = sorted(c for c in dev if labs[c].get("review_status") != "HUMAN_REVIEWED")
     frozen = (GOLD / f"LABELS_FROZEN_{version}.json").exists()
