@@ -1,0 +1,28 @@
+{
+  "version": "v1.2",
+  "frozen_at": "2026-11-30T18:19:10.715231+00:00",
+  "source": "labels_v1.1.jsonl",
+  "source_sha256": "7860588e29be5573e4583f7b5759eb85934bde96fabbb470df290ee263a611d2",
+  "labels_sha256": "5271e42a3cf62b746f915f6c4599d246d5f9c648c2fc81367fabfa69944db24f",
+  "changes_file": "label_changes_v1.2.jsonl",
+  "changes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "review_csv": "ledgerline_label_review_heldout_upload.csv",
+  "review_csv_sha256": "6b53736e1c430182c080645d912c60055ded25a207cd5be18657ae568c348621",
+  "split": "heldout",
+  "split_reviewed": 20,
+  "split_total": 20,
+  "dev_reviewed": 30,
+  "dev_total": 30,
+  "heldout_reviewed": 20,
+  "heldout_total": 20,
+  "accepted": 50,
+  "corrected": 0,
+  "n_changes": 0,
+  "other_split_status": "development labels copied unchanged from source version",
+  "reviewers": [
+    "vb"
+  ],
+  "reviewer_profile": "Single non-specialist reviewer (vb), same person as the development review; blind to model predictions (no held-out run existed). Whether AI assistance was used for held-out checks was not stated.",
+  "rationale_edits": 0,
+  "note": "Held-out labels reviewed blind via the generated review page. No held-out model run existed at review time."
+}
