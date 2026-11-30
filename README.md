@@ -1,8 +1,9 @@
 # Ledgerline
 
-**On 30 synthetic development invoices, a bounded extraction-and-validation pipeline (one gpt-6-luna call per
-document) scored 99.4% field F1 with 0 wrong auto-posts, auto-posting 15/30 and sending the rest to human review.
-The 20-case held-out evaluation is pending.** Simulated accounts-payable engagement; synthetic data, small samples.
+**On 20 held-out synthetic invoices, run once on a frozen version, a bounded extraction-and-validation pipeline (one
+gpt-6-luna call per document) routed 19/20 correctly with 99.5% field F1 and 0 wrong auto-posts, auto-posting 12/20
+and sending the rest to human review.** Simulated accounts-payable engagement; synthetic data, small samples
+(30 development and 20 held-out cases).
 
 - **Live demo (replay only):** PENDING: Render URL to be added once deployment is verified
 - **3-minute walkthrough video:** PENDING
@@ -55,10 +56,25 @@ flowchart LR
 variation. The prompt experiment showed **no demonstrated net improvement** (one case fixed, one regressed), so
 `extract-v1` is kept.
 
+**Held-out set (20 cases, labels v1.2), reported separately.** Run once on the frozen version (`eval-freeze-1`:
+extract-v1 + rules-v2), with no tuning or rerun afterwards.
+
+| Held-out | Result |
+|---|---|
+| Field F1 / field error rate | 99.5% / 0.5% (1 wrong field of 216) |
+| Routing accuracy | 19/20 (95%) |
+| Auto-posted / wrong auto-posts | 12/20 / 0 |
+| Seeded duplicates | 2 of 2 flagged; 1 of 2 routed as expected |
+| Processing failures | 0 |
+
+The one held-out failure is **D04**, a scanned exact duplicate:
+- the model misread its SWIFT code (the same vendor and the same misread as development case H08);
+- that produced a false bank hold instead of the `duplicate` route;
+- nothing was posted.
+
 | Pending | Status |
 |---|---|
-| Held-out set (20 cases) | **PENDING**: labels await human review; one run of the frozen version (`eval-freeze-1`) afterwards |
-| LLM judge (grounding, completeness) | Run on 30 outputs; **UNCALIBRATED** until human ratings are compared |
+| LLM judge (grounding, completeness) | Run on 30 development outputs; **UNCALIBRATED** until human ratings are compared |
 
 The full comparisons, per-slice results, scoring rules and the course pilot targets (with which of them this demo
 can and cannot measure) are in [docs/evaluation-results.md](docs/evaluation-results.md).
@@ -86,7 +102,8 @@ output per 1M tokens).
 | Tokens per document (mean) | ~2,440 input / ~920 output |
 | Application cost | $0.0148 for 30 docs ≈ **$0.49 per 1,000 documents** ($0.61 in the baseline run) |
 | LLM judge (separate) | $0.0087 for 30 judgements |
-| Total live spend for the whole project | $0.087 of a $2.00 ceiling, including a crashed run ($0.018) and one kept $0.0025 reservation |
+| Held-out run | $0.0125 for 20 docs ≈ $0.63 per 1,000; model latency p50 / p95 7.1 s / 9.4 s |
+| Total live spend for the whole project | $0.0997 of a $2.00 ceiling, including a crashed run ($0.018) and one kept $0.0025 reservation |
 
 Human handling time is timed separately in the review UI. **No timed human review sessions have been recorded, so
 the "<60 s per exception" pilot target is unmeasured.**
@@ -94,13 +111,17 @@ the "<60 s per exception" pilot target is unmeasured.**
 ## Known failures and limitations
 
 - **Synthetic data, small samples:**
-  - 30 development cases, a pending 20-case held-out set, and only **1 seeded duplicate** in development.
+  - 30 development and 20 held-out cases, with only **3 seeded duplicates** in total (1 development,
+    2 held-out).
   - Nothing here shows production accuracy or a <1% field error rate.
 - **Human review:**
-  - Labels were reviewed by **one non-specialist reviewer, with ChatGPT assistance on some checks**.
+  - Labels were reviewed by **one non-specialist reviewer**: 30 development cases (with ChatGPT assistance on
+    some checks) and the 20 held-out cases (whether assistance was used was not recorded).
   - The reviewer had already seen model results for the five sample cases.
-- **SWIFT misreads on images remain unresolved.** H08 is wrong in every run; H04 and D01 are wrong in some runs.
-  They cause false bank holds: safe, but extra work.
+- **SWIFT misreads on images remain unresolved.**
+  - H08 is wrong in every development run, and the same vendor's code was misread on held-out D04. H04 and D01
+    are wrong in some runs.
+  - They cause false bank holds: safe, but extra work. On D04 the hold replaced the correct `duplicate` route.
 - **Bank checks against source text (rules-v2):**
   - They need a PDF text layer, and cover IBAN and SWIFT/BIC only.
   - They were tested on the generator's label style plus a few other phrasings; they do not cover every layout.
@@ -112,8 +133,8 @@ the "<60 s per exception" pilot target is unmeasured.**
   - SQLite on Render's free plan is ephemeral, so state resets on restart and the service sleeps when idle.
   - Anyone can use the demo's reset and review actions. They only change disposable demo state, never evaluation
     records.
-- **Pilot targets:** 50% straight-through on this exception-heavy set is below the 70% course target. Exception
-  handling time is unmeasured.
+- **Pilot targets:** straight-through was 50% on development and 60% on held-out, both below the 70% course
+  target on this exception-heavy set. Exception handling time is unmeasured.
 
 ## Quickstart (tested on Windows 11, Python 3.13)
 

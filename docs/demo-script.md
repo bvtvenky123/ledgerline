@@ -40,7 +40,10 @@ Record the public Render demo. **Say early and clearly that it replays recorded 
     credit it with the score change; that was model variation."
 - Limitations:
   - "Synthetic data, one non-specialist reviewer, and SWIFT codes on images are still misread, causing false holds."
-  - "The held-out test is pending." (Update this line if it has run.)
-- Next step: "Held-out evaluation, then judge calibration with human ratings."
+  - "On 20 held-out invoices, run once on the frozen version: 19 of 20 routed correctly, 0 wrong auto-posts.
+    The one miss was a scanned duplicate whose bank code was misread, so it went to a bank hold instead.
+    Nothing was paid."
+- Next step: "Calibrate the LLM judge against human ratings, then fix image reading of bank codes (OCR or a
+  second read) before trusting scans."
 
 Target length 2:45–3:15; keep it within 2–4 minutes.

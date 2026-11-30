@@ -17,11 +17,13 @@ on synthetic data.
   - It did not fire in the rerun, so the small score change was attributed to model variation, not to the fix.
 - Two concurrency bugs (a telemetry race and PDFium thread-safety) were found from run artifacts, reproduced and
   fixed with regression tests.
+- Held-out, run once on a tagged freeze: 19/20 routed correctly, 0 wrong auto-posts. The one miss
+  was the same image SWIFT misread, on a duplicate invoice.
 
 **Lessons.**
 - Single reruns of a non-deterministic model can look like improvements.
 - Controls should not depend on the model reporting a risk.
 - Honest "no improvement" results are worth keeping.
 
-**Next.** Held-out evaluation (pending human-reviewed labels); judge calibration against human ratings; a shadow
+**Next.** Judge calibration against human ratings; better image reading of bank codes; a shadow
 pilot on real invoices.

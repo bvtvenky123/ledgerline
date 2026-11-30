@@ -1,0 +1,226 @@
+{
+  "n_attempted": 20,
+  "n_processed": 20,
+  "processing_failures": 0,
+  "invalid_schema": 0,
+  "fields": {
+    "tp": 215,
+    "wrong": 1,
+    "missing": 0,
+    "extra": 0,
+    "precision": 0.9953703703703703,
+    "recall": 0.9953703703703703,
+    "f1": 0.9953703703703703,
+    "field_error_rate": 0.004629629629629629
+  },
+  "per_field": {
+    "vendor_name": {
+      "tp": 20,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "invoice_number": {
+      "tp": 20,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "invoice_date": {
+      "tp": 20,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "due_date": {
+      "tp": 20,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "currency": {
+      "tp": 20,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "po_reference": {
+      "tp": 17,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "subtotal": {
+      "tp": 20,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "tax": {
+      "tp": 20,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "total": {
+      "tp": 20,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "bank_iban": {
+      "tp": 13,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "bank_swift": {
+      "tp": 12,
+      "wrong": 1,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 0.9230769230769231
+    },
+    "bank_account_name": {
+      "tp": 13,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    }
+  },
+  "line_items": {
+    "amount_recall": 1.0,
+    "amount_precision": 1.0
+  },
+  "routing_accuracy": 0.95,
+  "route_confusion": {
+    "auto_post": {
+      "auto_post": 12
+    },
+    "review": {
+      "review": 6
+    },
+    "hold_bank": {
+      "hold_bank": 1
+    },
+    "duplicate": {
+      "hold_bank": 1
+    }
+  },
+  "straight_through_rate": 0.6,
+  "auto_posted": 12,
+  "false_auto_posts": [],
+  "auto_post_field_error": 0.0,
+  "auto_posted_with_any_field_error": [],
+  "duplicate": {
+    "expected": 2,
+    "flagged": 2,
+    "true_positive": 2,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "evidence": {
+    "required_fields_predicted": 100,
+    "verified": 85,
+    "coverage": 0.85,
+    "pdf_coverage": 1.0,
+    "located_in_expected_region": 0.9529411764705882
+  },
+  "expected_flag_recall": 1.0,
+  "latency": {
+    "model_p50_ms": 7077.325149904937,
+    "model_p95_ms": 9425.55934501579,
+    "pipeline_p50_ms": 7104.474950116128,
+    "pipeline_p95_ms": 9478.11680501327,
+    "note": "Model latency is API wall time; human handling time is measured separately in the UI."
+  },
+  "tokens": {
+    "input_total": 49195,
+    "output_total": 18756,
+    "input_mean": 2459.75,
+    "output_mean": 937.8
+  },
+  "retries": 0,
+  "cost": {
+    "actual_api_usage_usd": "0.01254646",
+    "docs_with_usage": 20,
+    "docs_without_usage": [],
+    "per_document_usd": "0.000627323",
+    "per_1000_documents_usd": "0.627323000",
+    "application_total_usd": "0.01254646",
+    "status": "actual token usage x pricing snapshot"
+  },
+  "per_slice": {
+    "adversarial": {
+      "n": 2,
+      "field_f1": 1.0,
+      "field_error_rate": 0.0,
+      "routing_accuracy": 1.0,
+      "stp": 0.0,
+      "failures": 0
+    },
+    "ambiguous": {
+      "n": 4,
+      "field_f1": 1.0,
+      "field_error_rate": 0.0,
+      "routing_accuracy": 1.0,
+      "stp": 1.0,
+      "failures": 0
+    },
+    "difficult": {
+      "n": 2,
+      "field_f1": 0.9565217391304348,
+      "field_error_rate": 0.043478260869565216,
+      "routing_accuracy": 0.5,
+      "stp": 0.5,
+      "failures": 0
+    },
+    "edge": {
+      "n": 4,
+      "field_f1": 1.0,
+      "field_error_rate": 0.0,
+      "routing_accuracy": 1.0,
+      "stp": 0.25,
+      "failures": 0
+    },
+    "happy": {
+      "n": 8,
+      "field_f1": 1.0,
+      "field_error_rate": 0.0,
+      "routing_accuracy": 1.0,
+      "stp": 0.75,
+      "failures": 0
+    }
+  },
+  "labels": {
+    "version": "v1.2",
+    "review_status": [
+      "HUMAN_REVIEWED"
+    ]
+  },
+  "failure_buckets": {
+    "field_wrong:bank_swift": {
+      "count": 1,
+      "cases": [
+        "D04"
+      ]
+    },
+    "route:duplicate->hold_bank": {
+      "count": 1,
+      "cases": [
+        "D04"
+      ]
+    }
+  }
+}

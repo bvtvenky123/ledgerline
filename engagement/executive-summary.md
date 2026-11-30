@@ -12,11 +12,13 @@ misdirected payments.
 **Results so far (synthetic, 30 development invoices).**
 - 99.4% field accuracy (F1); 0 invoices posted wrongly; 15 of 30 posted without human touch; about $0.49 of
   model cost per 1,000 invoices.
-- The 20-invoice held-out test is pending.
+- On 20 held-out invoices, tested once on a frozen version: 19 routed correctly, 0 posted wrongly, 12 posted
+  without human touch. The one miss was a scanned duplicate sent to a bank hold because its bank code was
+  misread. Nothing was paid.
 
 **What is not proven.**
-- Real-invoice accuracy, the 70% straight-through target, duplicate detection at scale (only one seeded
-  duplicate), and clerk time saved (not measured).
+- Real-invoice accuracy, the 70% straight-through target, duplicate detection at scale (only three seeded
+  duplicates), and clerk time saved (not measured).
 - Scanned invoices still produce misread bank codes, which go to a person.
 
 **Recommendation.** A 4-week shadow pilot on real invoices, with Internal Audit defining the evidence standard

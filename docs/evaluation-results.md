@@ -14,9 +14,10 @@ Comparison reports are saved next to them as `compare_<A>__<B>.md`, each with a 
 |---|---|
 | Development labels | v1.1, 30/30 human-reviewed (one reviewer, see [Review and provenance](#review-and-provenance)) |
 | Frozen evaluation version | tag `eval-freeze-1`: `extract-v1` + `rules-v2` + PDFium lock, app code hash `a5d92cdc3e5a0ce5` |
-| Held-out evaluation (20 cases) | **PENDING**: held-out labels await human review; not run |
+| Held-out labels | v1.2, 20/20 human-reviewed by the same reviewer (20 accepted, 0 corrected) |
+| Held-out evaluation (20 cases) | **Run once** on the frozen version: 19/20 routed correctly, 0 wrong auto-posts. See [Held-out evaluation](#held-out-evaluation-20-cases) |
 | LLM judge | Run on 30 development outputs: **UNCALIBRATED**. Scores are withheld until the human ratings are in |
-| Live model spend so far | $0.087 of a $2.00 ceiling (ledger, includes the crashed run and one kept reservation) |
+| Live model spend so far | $0.0997 of a $2.00 ceiling (ledger, includes the crashed run and one kept reservation) |
 
 ## Dataset
 
@@ -157,11 +158,52 @@ reproduced independently; the fix removes that window either way.
 
 ## Held-out evaluation (20 cases)
 
-**PENDING.**
-- **What the run will use:** the frozen version (`eval-freeze-1`), once, against human-reviewed held-out labels.
-- **How it is reported:** as-is, with no tuning against it.
-- **Safeguards:** the run refuses to start if the app code or prompt hash differs from the freeze, or if held-out
-  labels are not reviewed and frozen.
+Reported separately from development, as-is. It was run **once**, with no tuning or rerun afterwards.
+
+- **Run:** `20261130T181930Z_heldout_final-heldout`, at commit `fb99760`.
+- **Frozen version:** app code hash `a5d92cdc3e5a0ce5`, identical to the freeze (`eval-freeze-1`). Same model
+  (gpt-6-luna), prompt (`extract-v1`, `943c60ee67849c97`), rules (rules-v2) and config.
+- **Labels:** `labels_v1.2.jsonl` (`5271e42a…`).
+  - The 20 held-out cases were reviewed blind (no held-out model run existed) by the same single non-specialist
+    reviewer: 20 accepted, 0 corrected.
+  - Whether AI assistance was used for the held-out checks was not recorded.
+- **Contents:** 8 happy, 4 ambiguous, 4 edge, 2 adversarial, 2 difficult. 17 PDFs and 3 images. Two seeded
+  duplicates: one exact (D04), one suspected lookalike (X04).
+
+| Metric | Held-out (20) |
+|---|---|
+| Processing failures / invalid schema | 0 / 0 |
+| Field F1 / field error rate | 99.5% / 0.5% (1 wrong field of 216) |
+| Routing accuracy | 95.0% (19/20) |
+| Straight-through (auto-posted) | 60% (12/20) |
+| Wrong auto-posts / field error among auto-posted | 0 / 0% |
+| Duplicates flagged | 2 of 2 seeded (exact and suspected). Routed correctly: 1 of 2 (see D04) |
+| Required-field evidence verified | 85/100 (85%); PDF evidence 100% verified |
+| Model latency p50 / p95 | 7.1 s / 9.4 s |
+| End-to-end p50 / p95 | 7.1 s / 9.5 s |
+| Actual API cost | $0.0125 for 20 docs ≈ $0.63 per 1,000 |
+| Langfuse traces verified | 20/20 (root span, nested extraction with token usage, both processing steps, both scores) |
+| rules-v2 bank findings fired | 0 |
+
+| Slice | n | Field F1 | Routing | Auto-posted |
+|---|---|---|---|---|
+| Happy path | 8 | 100% | 8/8 | 6/8 |
+| Ambiguous | 4 | 100% | 4/4 | 4/4 |
+| Edge | 4 | 100% | 4/4 | 1/4 |
+| Adversarial | 2 | 100% | 2/2 | 0/2 |
+| Difficult | 2 | 95.7% | 1/2 | 1/2 |
+
+**The one failure: D04** (difficult slice, scanned PNG, an exact duplicate).
+- The model read the SWIFT `FJCUNOKKXXX` as `FJCUNOKXXXX`: one K dropped and an X added.
+- That triggered a false `BANK_CHANGED`, so the route was `hold_bank` instead of the expected `duplicate`.
+- The duplicate itself was detected (`DUPLICATE_EXACT` fired). Nothing was posted, and both routes stop payment.
+- It is the **same vendor and the same misread as development case H08**, which fails in every development run.
+  The open SWIFT-on-images issue therefore shows up in held-out data too.
+
+**Reading these numbers:**
+- 20 synthetic cases is a small sample: one case moves routing accuracy by 5 points.
+- Held-out STP (60%) is higher than development (50%) because of the slice mix, not because the system improved.
+- These results do not show production accuracy or a field error rate below 1%.
 
 ## LLM judge (rubric judge-v1)
 
@@ -179,9 +221,9 @@ reproduced independently; the fix removes that window either way.
 
 | Target (course pilot, not achieved results) | What was measured | Status |
 |---|---|---|
-| ≥70% straight-through with <1% field error | 50% STP on development (15/30); 0 field errors among auto-posted | Not met on this dataset, which is deliberately exception-heavy; the error part cannot be established at n=30 |
+| ≥70% straight-through with <1% field error | STP 50% on development (15/30) and 60% on held-out (12/20); 0 field errors among auto-posted in both | Not met on this exception-heavy dataset; the error part cannot be established at these sizes |
 | Every posted field traceable to evidence and model version | Auto-post requires verified PDF evidence for required fields; each result records model ID and prompt hash | Shown in the demo; not audited externally |
-| Catch 95% of seeded duplicates | 1 of 1 seeded development duplicate caught | Unmeasurable at this sample size |
+| Catch 95% of seeded duplicates | Development: 1 of 1 caught. Held-out: 2 of 2 flagged, 1 of 2 routed as expected | Unmeasurable at 3 seeded duplicates in total |
 | Exception handling < 60 s per document | Human handling time is timed in the review UI, separately from model latency | **Unmeasured**: no timed human review sessions recorded |
 
 ## Review and provenance
@@ -193,13 +235,21 @@ reproduced independently; the fix removes that window either way.
   - See `evals/golden/LABELS_FROZEN_v1.1.json` and `label_changes_v1.1.jsonl`.
 - **Prior exposure.** The reviewer had seen model results for the five sample cases (H02, H04, X01, X02, E03)
   before reviewing them.
+- **Held-out labels (v1.2).**
+  - The same reviewer reviewed all 20 blind: 20 accepted, 0 corrected, one note preserved (H18).
+  - The review CSV is kept in `evals/review/`.
+  - Development labels in v1.2 are identical to v1.1.
 - **Freeze.** Labels are versioned and never edited in place. The freeze record is
   [`evals/FROZEN_DEV_CHOICES.json`](../evals/FROZEN_DEV_CHOICES.json).
 
 ## Known failures and open issues
 
-- SWIFT/BIC misreads on image documents (H08 in every run; H04 and D01 intermittently). These cause false bank
-  holds: safe, but extra review.
+- SWIFT/BIC misreads on image documents:
+  - H08 in every development run, and the same vendor's code on held-out D04;
+  - H04 and D01 intermittently.
+
+  These cause false bank holds: safe, but extra review. On D04 the false hold replaced the correct `duplicate`
+  route.
 - An occasional digit transposition on low-contrast images (D02 PO). It was caught by the PO check here.
 - Limits of the source-text bank check (rules-v2):
   - PDF text layer only; tested on the generator's label style plus a few other phrasings;

@@ -8,7 +8,7 @@
 | Dimension | Self-score (own 1–5 scale) | Evidence | What would raise it |
 |---|---|---|---|
 | Real problem | 3 | A plausible AP problem with defined stakeholders and pilot targets, but a **fictional** customer and **synthetic** data; no real discovery or users | Real invoices and real user sessions |
-| Reliability evidence | 3 | 0 wrong auto-posts across 3 development runs; 91 tests (mocked where a model is involved); concurrency bugs reproduced and fixed; versioned, hashed runs and labels. **Held-out PENDING; judge UNCALIBRATED**; one non-specialist reviewer; n=30 | Held-out results, calibrated judge, larger and multi-reviewer labels |
+| Reliability evidence | 3 | 0 wrong auto-posts in every development run and in the held-out run (19/20 routed correctly, run once on a tagged freeze); 91 tests (mocked where a model is involved); concurrency bugs reproduced and fixed; versioned, hashed runs and labels. **Judge UNCALIBRATED**; one non-specialist reviewer; n=30 + 20 | Calibrated judge, larger and multi-reviewer labels, real invoices |
 | Clarity of story | 4 | One-line result, clear separation of measured, pending and unmeasured; experiments reported including the null result | Video walkthrough (pending) |
 | Code quality | 4 | A small bounded pipeline, typed schemas, `Decimal` money, deterministic controls, transactional idempotency, a freeze guard on held-out runs. The Docker build is tested only by Render | CI pipeline, a locally tested Docker build |
 
