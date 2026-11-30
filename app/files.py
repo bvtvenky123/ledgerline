@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import threading
 from dataclasses import dataclass, field
 
 import pdfplumber
@@ -17,6 +18,7 @@ from .config import get_settings
 Image.MAX_IMAGE_PIXELS = 30_000_000  # decompression-bomb guard
 
 ALLOWED = {"application/pdf", "image/png", "image/jpeg"}
+_PDFIUM_LOCK = threading.Lock()
 
 
 class FileRejected(ValueError):
@@ -74,21 +76,31 @@ def load_document(data: bytes, filename: str, declared_type: str | None = None) 
 
 def _load_pdf(data: bytes, filename: str, sha: str) -> DocumentInput:
     s = get_settings()
-    try:
-        pdf = pdfium.PdfDocument(data)
-    except Exception as e:  # encrypted or corrupt
-        raise FileRejected(f"Unreadable or encrypted PDF ({type(e).__name__}).") from None
-    try:
-        n = len(pdf)
-        if n != s.max_pdf_pages:
-            raise FileRejected(f"PDF has {n} pages; only single-page PDFs are supported in this demo.")
-        page = pdf[0]
-        w, h = page.get_size()
-        if not (100 < w < 2000 and 100 < h < 2000):
-            raise FileRejected("PDF page size outside supported range.")
-        img = page.render(scale=1.4).to_pil().convert("RGB")
-    finally:
-        pdf.close()
+    # PDFium is not thread-safe. Concurrent use from worker threads corrupted the heap in run
+    # 20261130T060000Z (Windows 0xc0000374 at exit). All PDFium work, including closing every object it
+    # created, happens under one process-wide lock; the PIL image is copied out before the lock is released.
+    with _PDFIUM_LOCK:
+        try:
+            pdf = pdfium.PdfDocument(data)
+        except Exception as e:  # encrypted or corrupt
+            raise FileRejected(f"Unreadable or encrypted PDF ({type(e).__name__}).") from None
+        page = bitmap = None
+        try:
+            n = len(pdf)
+            if n != s.max_pdf_pages:
+                raise FileRejected(f"PDF has {n} pages; only single-page PDFs are supported in this demo.")
+            page = pdf[0]
+            w, h = page.get_size()
+            if not (100 < w < 2000 and 100 < h < 2000):
+                raise FileRejected("PDF page size outside supported range.")
+            bitmap = page.render(scale=1.4)
+            img = bitmap.to_pil().convert("RGB")  # convert() makes an independent copy
+        finally:
+            if bitmap is not None:
+                bitmap.close()
+            if page is not None:
+                page.close()
+            pdf.close()
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
     text = None

@@ -1,0 +1,1 @@
+﻿Aborted before any model call (process exit code 116, no output). Folder renamed with _ABORTED. Probable cause: PDFium thread-safety crash (see 20261130T060000Z_dev_dev-rules-v2/RUN_NOTE.md). No spend recorded in the budget ledger.
