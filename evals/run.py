@@ -464,7 +464,7 @@ def cmd_judge(a):
         sys.exit("Judge requires --live.")
     s = get_settings()
     led = SpendLedger()
-    ub = upper_bound_cost(s.openai_judge_model, 6000, s.judge_max_output_tokens) * len(preds)
+    ub = upper_bound_cost(s.openai_judge_model, 16000, s.judge_max_output_tokens) * len(preds)
     print(f"Judge: {len(preds)} outputs, model {s.openai_judge_model}, rubric {judge_mod.RUBRIC_VERSION}, "
           f"upper bound ${ub:.4f}; ledger spent ${led.spent():.4f}/{led.ceiling}")
     if led.spent() + ub > led.ceiling or not a.yes:
@@ -473,7 +473,7 @@ def cmd_judge(a):
     results = []
     telemetry.warm_up()
     with cf.ThreadPoolExecutor(max_workers=s.max_concurrency) as ex:
-        for r in ex.map(telemetry.isolated(lambda p: j.judge(p, case_doc(p["case_id"])[0])), preds):
+        for r in ex.map(telemetry.isolated(lambda p: j.judge(p, *case_doc(p["case_id"]))), preds):
             results.append(r)
             if r.get("trace_id") and r.get("scores"):
                 telemetry.score(r["trace_id"], "judge_grounding", float(r["scores"]["grounding"]),
@@ -494,7 +494,11 @@ def cmd_judge(a):
                 judge_cost_usd=str(sum(Decimal(str(x)) for x in costs)) if known else "unknown",
                 calibration="UNCALIBRATED (no human ratings yet)")
     summ["prompt_file"] = f"judge_{judge_mod.RUBRIC_VERSION}_prompt.txt"
-    (out / summ["prompt_file"]).write_text(judge_mod.JUDGE_PROMPT, encoding="utf-8", newline="\n")
+    (out / summ["prompt_file"]).write_text(
+        judge_mod.JUDGE_PROMPT + "\n\n--- POLICY block sent with every case ---\n" + judge_mod.policy_text(),
+        encoding="utf-8", newline="\n")
+    summ["inputs"] = "explanation, reference data (vendor master, purchase orders, prior invoices, as_of), policy, " \
+                     "document text layer, page image"
     write_json(out / f"judge_{judge_mod.RUBRIC_VERSION}_summary.json", summ)
     print(json.dumps(summ, indent=2))
 

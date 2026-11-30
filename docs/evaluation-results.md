@@ -16,8 +16,8 @@ Comparison reports are saved next to them as `compare_<A>__<B>.md`, each with a 
 | Frozen evaluation version | tag `eval-freeze-1`: `extract-v1` + `rules-v2` + PDFium lock, app code hash `a5d92cdc3e5a0ce5` |
 | Held-out labels | v1.2, 20/20 human-reviewed by the same reviewer (20 accepted, 0 corrected) |
 | Held-out evaluation (20 cases) | **Run once** on the frozen version: 19/20 routed correctly, 0 wrong auto-posts. See [Held-out evaluation](#held-out-evaluation-20-cases) |
-| LLM judge | Run on 30 development outputs: **UNCALIBRATED**. Scores are withheld until the human ratings are in |
-| Live model spend so far | $0.0997 of a $2.00 ceiling (ledger, includes the crashed run and one kept reservation) |
+| LLM judge | judge-v2 run on 30 development outputs: **UNCALIBRATED**. Scores are withheld until the human ratings are in. judge-v1 is superseded (missing evaluator inputs) |
+| Live model spend so far | $0.110 of a $2.00 ceiling (ledger, includes the crashed run, one kept reservation and both judge runs) |
 
 ## Dataset
 
@@ -166,7 +166,9 @@ Reported separately from development, as-is. It was run **once**, with no tuning
 - **Labels:** `labels_v1.2.jsonl` (`5271e42a…`).
   - The 20 held-out cases were reviewed blind (no held-out model run existed) by the same single non-specialist
     reviewer: 20 accepted, 0 corrected.
-  - Whether AI assistance was used for the held-out checks was not recorded.
+  - ChatGPT assistance was used for H18, to check the fields and to understand the image-evidence review
+    policy. This was recorded after the run as a provenance amendment
+    (`evals/golden/LABELS_PROVENANCE_AMENDMENT_v1.2.json`); the labels and results are unchanged.
 - **Contents:** 8 happy, 4 ambiguous, 4 edge, 2 adversarial, 2 difficult. 17 PDFs and 3 images. Two seeded
   duplicates: one exact (D04), one suspected lookalike (X04).
 
@@ -205,12 +207,27 @@ Reported separately from development, as-is. It was run **once**, with no tuning
 - Held-out STP (60%) is higher than development (50%) because of the slice mix, not because the system improved.
 - These results do not show production accuracy or a field error rate below 1%.
 
-## LLM judge (rubric judge-v1)
+## LLM judge (rubric judge-v2)
 
-- **What it scores:** a separate call that rates each explanation for **grounding** (is every claim supported by
-  the document?) and **completeness** (are all routing-relevant issues mentioned?), 1–5 each. Judged content is
-  treated as untrusted.
-- **The run:** 30 development outputs, 0 failures, $0.0087 judge cost (separate from application cost).
+- **What it scores:** a separate call that rates each explanation of the final development run for
+  **grounding** (is every claim supported by the document and the reference data?) and **completeness** (are all
+  routing-relevant issues under the policy mentioned?), 1–5 each. Judged content is treated as untrusted.
+- **Inputs:**
+  - the explanation, the document (text layer and image), and the case's reference data (vendor master,
+    purchase orders, prior invoices, processing date);
+  - a plain-language summary of the control policy.
+
+  The human calibration page shows exactly the same reference data and policy.
+- **judge-v1 is superseded.**
+  - It received no reference data or policy, so it could not check claims such as "all checks passed" or PO
+    validity.
+  - Its human page omitted purchase orders, which the rater reported for H03. All 30 cases have a PO reference,
+    so all 30 were affected.
+  - The v1 results ($0.0087) are kept, marked in `JUDGE_V1_SUPERSEDED.md` in the run folder.
+- **What did not change:** this is an evaluator-input correction only. The invoice pipeline, its predictions and
+  the held-out results are unchanged, and no extraction was rerun.
+- **The run:** judge-v2 scored 30 development outputs, 0 failures, $0.0106 judge cost (separate from application
+  cost).
 - **Status: UNCALIBRATED.**
   - The scores stay unpublished until one human rater has scored the same 30 outputs blind.
   - Agreement will then be reported as exact and within-1 counts, mean absolute difference, weighted kappa, and
@@ -237,6 +254,7 @@ Reported separately from development, as-is. It was run **once**, with no tuning
   before reviewing them.
 - **Held-out labels (v1.2).**
   - The same reviewer reviewed all 20 blind: 20 accepted, 0 corrected, one note preserved (H18).
+  - ChatGPT assistance was used for H18 (provenance amendment, recorded after the run).
   - The review CSV is kept in `evals/review/`.
   - Development labels in v1.2 are identical to v1.1.
 - **Freeze.** Labels are versioned and never edited in place. The freeze record is

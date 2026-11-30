@@ -74,7 +74,7 @@ The one held-out failure is **D04**, a scanned exact duplicate:
 
 | Pending | Status |
 |---|---|
-| LLM judge (grounding, completeness) | Run on 30 development outputs; **UNCALIBRATED** until human ratings are compared |
+| LLM judge (grounding, completeness) | judge-v2 run on 30 development outputs; **UNCALIBRATED** until human ratings are compared. judge-v1 is superseded because it lacked reference data and policy |
 
 The full comparisons, per-slice results, scoring rules and the course pilot targets (with which of them this demo
 can and cannot measure) are in [docs/evaluation-results.md](docs/evaluation-results.md).
@@ -101,9 +101,9 @@ output per 1M tokens).
 | End-to-end pipeline p50 / p95 | 6.8 s / 8.4 s |
 | Tokens per document (mean) | ~2,440 input / ~920 output |
 | Application cost | $0.0148 for 30 docs ≈ **$0.49 per 1,000 documents** ($0.61 in the baseline run) |
-| LLM judge (separate) | $0.0087 for 30 judgements |
+| LLM judge (separate) | judge-v2: $0.0106 for 30 judgements (superseded judge-v1: $0.0087) |
 | Held-out run | $0.0125 for 20 docs ≈ $0.63 per 1,000; model latency p50 / p95 7.1 s / 9.4 s |
-| Total live spend for the whole project | $0.0997 of a $2.00 ceiling, including a crashed run ($0.018) and one kept $0.0025 reservation |
+| Total live spend for the whole project | $0.110 of a $2.00 ceiling, including a crashed run ($0.018), one kept $0.0025 reservation and both judge runs |
 
 Human handling time is timed separately in the review UI. **No timed human review sessions have been recorded, so
 the "<60 s per exception" pilot target is unmeasured.**
@@ -116,7 +116,7 @@ the "<60 s per exception" pilot target is unmeasured.**
   - Nothing here shows production accuracy or a <1% field error rate.
 - **Human review:**
   - Labels were reviewed by **one non-specialist reviewer**: 30 development cases (with ChatGPT assistance on
-    some checks) and the 20 held-out cases (whether assistance was used was not recorded).
+    some checks) and the 20 held-out cases (with ChatGPT assistance on H18).
   - The reviewer had already seen model results for the five sample cases.
 - **SWIFT misreads on images remain unresolved.**
   - H08 is wrong in every development run, and the same vendor's code was misread on held-out D04. H04 and D01

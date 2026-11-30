@@ -40,7 +40,9 @@ Guards:
    - Unresolved cases are listed and nothing is written.
 2. **Judge calibration:**
    - Run the judge: `python -m evals.run judge --run <dev_run> --live --yes`.
-   - Build the page: `python scripts/build_judge_calibration.py <dev_run>`. Rate the outputs and export the CSV.
+   - Build the page: `python scripts/build_judge_calibration.py <dev_run>`. It writes
+     `evals/review/judge_calibration_<dev_run>_<rubric>.html`, with the same reference data and policy the judge
+     receives. Rate the outputs and export the CSV.
    - Compute agreement: `python -m evals.run agreement --run <dev_run> --human <csv>`.
 
 ## Demo operations (Render)

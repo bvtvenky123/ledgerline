@@ -23,3 +23,5 @@ evals/review/*.html
 evals/runs/*/judge_judge-v1.jsonl
 evals/runs/*/judge_judge-v1_summary.json
 # unredacted originals of published artifacts live in var/original_artifacts (already ignored via var/)
+evals/runs/*/judge_judge-v2.jsonl
+evals/runs/*/judge_judge-v2_summary.json

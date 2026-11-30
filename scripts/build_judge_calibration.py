@@ -1,10 +1,12 @@
 """Build a self-contained, local, BLIND page for human scoring of pipeline outputs (LLM-judge calibration).
 
 This is OUTPUT scoring: a human rates the pipeline's explanation for one invoice on the same 1-5 rubric the
-LLM judge uses (judge-v1). It is separate from label review; label acceptance is never reused as a rating.
+LLM judge uses (evals/judge.py RUBRIC_VERSION). It is separate from label review; label acceptance is never
+reused as a rating. The page shows exactly the reference data and policy the LLM judge receives
+(judge_mod.reference_context and judge_mod.policy_text).
 
 Inputs: one DEV run's predictions.jsonl and the case documents. It never reads judge_*.jsonl, so LLM-judge
-scores cannot appear in the page. Output: evals/review/judge_calibration_<run_id>.html (gitignored).
+scores cannot appear in the page. Output: evals/review/judge_calibration_<run_id>_<rubric>.html (gitignored).
 The page exports a CSV for `python -m evals.run agreement --run <run_id> --human <csv>`.
 
 Usage: python scripts/build_judge_calibration.py <dev_run_id>
@@ -39,14 +41,16 @@ RUBRIC = {
             1: "Mostly unsupported: values or findings largely do not match the document.",
         }),
     "completeness": dict(
-        question="Does the explanation mention every issue visible on the document that should affect routing?",
+        question="Does the explanation mention every issue that should affect routing under the policy, judged "
+                 "from the document and the reference data?",
         anchors={
             5: "Nothing material omitted. A clean invoice with no issues and a clear 'all checks passed' reason "
                "also scores 5.",
             4: "One minor omission that would not change the decision (e.g. an ambiguous date is noted but "
                "the reason is vague).",
-            3: "One material omission: e.g. a missing required field, an arithmetic mismatch, changed bank "
-               "details, a duplicate signal, or instruction-like text on the page is not mentioned.",
+            3: "One material omission: e.g. a missing required field, an arithmetic mismatch, a PO that is "
+               "missing, unknown, another vendor's or exceeded, changed bank details, a duplicate signal, or "
+               "instruction-like text on the page is not mentioned.",
             2: "Several material omissions.",
             1: "Most issues omitted, or the explanation says nothing useful about why it was routed.",
         }),
@@ -71,16 +75,12 @@ def main():
         d = ROOT / "data" / "cases" / p["case_id"]
         doc = next(x for x in d.iterdir() if x.name.startswith("document"))
         fx = json.loads((d / "fixtures.json").read_text(encoding="utf-8"))
-        vid = p.get("vendor_id")
         cases.append(dict(case_id=p["case_id"], document=doc.relative_to(ROOT).as_posix(), image=page_jpeg(doc),
                           explanation=judge_mod.explanation_text(p),
-                          reference=dict(as_of=fx.get("as_of"),
-                                         vendor_master=[v for v in fx.get("vendors", []) if v.get("vendor_id") == vid],
-                                         prior_invoices=[x for x in fx.get("prior_invoices", [])
-                                                         if x.get("vendor_id") == vid])))
-    meta = dict(run_id=run_id, rubric_version=judge_mod.RUBRIC_VERSION, rubric=RUBRIC)
+                          reference=judge_mod.reference_context(p, fx)))
+    meta = dict(run_id=run_id, rubric_version=judge_mod.RUBRIC_VERSION, rubric=RUBRIC, policy=judge_mod.policy_text())
     html = TEMPLATE.replace("/*__DATA__*/null", json.dumps(dict(meta=meta, cases=cases)))
-    dest = ROOT / "evals" / "review" / f"judge_calibration_{run_id}.html"
+    dest = ROOT / "evals" / "review" / f"judge_calibration_{run_id}_{judge_mod.RUBRIC_VERSION}.html"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(html, encoding="utf-8")
     print(f"Wrote {dest} ({dest.stat().st_size / 1e6:.1f} MB, {len(cases)} outputs). LLM-judge scores are not "
@@ -114,13 +114,13 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bd);border-
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}details{margin-top:6px}
 @media (max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none;display:flex;flex-wrap:wrap}nav button{width:auto}main{grid-template-columns:1fr}.doc{position:static;max-height:none}}
 </style></head><body>
-<header><h1>Ledgerline · output scoring for judge calibration</h1><span class="pill" id="prog"></span>
+<header><h1>Ledgerline · output scoring for judge calibration</h1><span class="pill" id="rv"></span><span class="pill" id="prog"></span>
 <span class="pill">LLM-judge scores are not in this page</span>
 <label class="row note">Rater initials <input id="rater" size="6" style="padding:4px 6px;border:1px solid var(--bd);border-radius:5px;background:var(--bg)"></label>
 <button class="primary" id="export">Export CSV</button><button id="importBtn">Resume from CSV</button><input type="file" id="importFile" accept=".csv" hidden></header>
 <div class="wrap"><nav id="nav"></nav><main id="main"></main></div>
 <script>
-const DATA = /*__DATA__*/null, R = DATA.meta.rubric, KEY = "ll-judge-cal-" + DATA.meta.run_id;
+const DATA = /*__DATA__*/null, R = DATA.meta.rubric, KEY = "ll-judge-cal-" + DATA.meta.run_id + "-" + DATA.meta.rubric_version;
 let S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
 S.c = S.c || {}; let cur = 0;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -138,8 +138,9 @@ function render() {
   <section class="card doc" id="doc"><h2>${c.case_id} · ${esc(c.document)}</h2><img src="${c.image}" alt="Source document ${c.case_id}"></section>
   <section class="card">
     <h3>What you are scoring (the pipeline's explanation, exactly as the judge sees it)</h3><pre>${esc(c.explanation)}</pre>
-    <details><summary class="note">Reference data the controls used (vendor master, prior invoices)</summary><pre>${esc(JSON.stringify(c.reference, null, 1))}</pre></details>
-    <p class="note">Score the explanation against the document, not against what you think the right route is. Issues to look for: ${esc(R.issues_to_look_for.join("; "))}.</p>
+    <h3>Reference data the controls used (vendor master, purchase orders, prior invoices, processing date)</h3><pre>${esc(JSON.stringify(c.reference, null, 1))}</pre>
+    <details><summary class="note">Control policy: what the checks are and when "all checks passed" is true</summary><pre>${esc(DATA.meta.policy)}</pre></details>
+    <p class="note">Score the explanation against the document, the reference data and the policy, not against what you think the right route is. Issues to look for: ${esc(R.issues_to_look_for.join("; "))}.</p>
     <h3>Grounding</h3><p class="note" style="margin-top:0">${esc(R.grounding.question)}</p>${scale("grounding","g",r)}
     <h3>Completeness</h3><p class="note" style="margin-top:0">${esc(R.completeness.question)}</p>${scale("completeness","k",r)}
     <h3>Notes (optional)</h3><textarea id="notes" placeholder="Which claim is unsupported, or what is missing">${esc(r.notes || "")}</textarea>
@@ -154,6 +155,7 @@ function render() {
     if (!done(c.case_id)) { document.getElementById("msg").textContent = "Pick both scores (or use the left list to skip)."; return; }
     if (cur < DATA.cases.length - 1) { cur++; render(); } };
 }
+document.getElementById("rv").textContent = "rubric " + DATA.meta.rubric_version;
 document.getElementById("rater").value = S.rater || "";
 document.getElementById("rater").oninput = e => { S.rater = e.target.value.trim(); save(); };
 const cell = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };

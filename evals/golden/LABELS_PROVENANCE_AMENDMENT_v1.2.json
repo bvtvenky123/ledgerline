@@ -1,0 +1,10 @@
+{
+  "amends": "LABELS_FROZEN_v1.2.json",
+  "amended_at": "2026-11-30",
+  "requested_by": "vb (the reviewer)",
+  "field": "reviewer_profile",
+  "previous_statement": "Whether AI assistance was used for held-out checks was not stated.",
+  "corrected_statement": "Single non-specialist reviewer (vb), same person as the development review; blind to model predictions (no held-out run existed). ChatGPT assistance was used for H18, including checking the fields and understanding the image-evidence review policy.",
+  "affects_labels": false,
+  "note": "Provenance correction only. labels_v1.2.jsonl, its hash (5271e42a3cf62b74...), the frozen implementation (eval-freeze-1) and the held-out results are unchanged; no rerun. The frozen record is kept as written and this amendment supersedes its reviewer_profile statement."
+}
