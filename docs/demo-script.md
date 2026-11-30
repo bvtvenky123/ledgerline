@@ -1,6 +1,8 @@
 # Demo script (about 3 minutes)
 
-Record the public Render demo. **Say early and clearly that it replays recorded model outputs.**
+Record the public Render demo at https://ledgerline-hc1f.onrender.com. **Say early and clearly that it replays recorded model outputs.**
+Open it a minute before recording: the free plan sleeps when idle. Use the Inbox reset button first so the
+demo starts from the 8 seeded invoices.
 
 ## 0:00–0:30 Problem and user
 - "Cargoway is a fictional logistics company. Twelve AP clerks key 20,000 invoices a month, and a duplicate or a

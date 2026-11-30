@@ -5,7 +5,7 @@ gpt-6-luna call per document) routed 19/20 correctly with 99.5% field F1 and 0 w
 and sending the rest to human review.** Simulated accounts-payable engagement; synthetic data, small samples
 (30 development and 20 held-out cases).
 
-- **Live demo (replay only):** PENDING: Render URL to be added once deployment is verified
+- **Live demo (replay only):** https://ledgerline-hc1f.onrender.com (Render free plan; the first request after idle can take up to a minute while the service wakes)
 - **3-minute walkthrough video:** PENDING
 - Detailed results: [docs/evaluation-results.md](docs/evaluation-results.md) · Engagement pack:
   [engagement/](engagement/) · Runbook: [docs/runbook.md](docs/runbook.md)
@@ -130,6 +130,14 @@ the "<60 s per exception" pilot target is unmeasured.**
   been fixed, the run is kept, and it is excluded from comparisons.
 - **Thresholds and confidence** are heuristics, not statistically calibrated.
 - **Demo hosting:**
+  - Checks run against the deployed demo on 2026-11-30 over HTTP:
+    - health, replay mode, live calls off, budget off;
+    - inbox, previews and detail for all 8 seeded invoices;
+    - review refusals (bank hold, duplicate, blocking finding, missing note);
+    - a SIMULATED posting and its idempotent repeat; reject; correction and revalidation;
+    - results; uploads (stored but not extracted; invalid type rejected);
+    - no labels, fixtures or `.env` served, and no secrets in the UI bundles.
+  - The rendered UI was not clicked through with a browser tool.
   - SQLite on Render's free plan is ephemeral, so state resets on restart and the service sleeps when idle.
   - Anyone can use the demo's reset and review actions. They only change disposable demo state, never evaluation
     records.

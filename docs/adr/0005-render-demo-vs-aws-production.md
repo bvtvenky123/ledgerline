@@ -3,6 +3,8 @@
 Status: accepted (2026-11-30).
 
 ## What runs today (Render)
+Deployed at https://ledgerline-hc1f.onrender.com.
+
 - **One** free Docker web service on Render: FastAPI serving the statically exported Next.js UI, with SQLite on
   ephemeral disk.
 - **Replay only.** The service has no OpenAI or Langfuse keys, `LIVE_CALLS_ENABLED=false` and a budget of $0.
