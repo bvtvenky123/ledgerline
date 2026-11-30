@@ -98,9 +98,10 @@ def score_case(label: dict, pred: dict) -> dict:
     for f in SCORED_FIELDS:
         fields[f] = dict(outcome=field_outcome(f, exp.get(f), inv.get(f) if processed else None),
                          expected=exp.get(f), predicted=inv.get(f) if processed else None)
-    # line items: multiset match of amounts
-    e_amts = [_dec(li["amount"]) for li in exp["line_items"]]
-    p_amts = [_dec(li.get("amount")) for li in inv.get("line_items", [])] if processed else []
+    # line items: multiset match of amounts (excluded when a human reviewer disputed the generated items)
+    disputed = bool(label.get("line_items_disputed"))
+    e_amts = [] if disputed else [_dec(li["amount"]) for li in exp["line_items"]]
+    p_amts = [_dec(li.get("amount")) for li in inv.get("line_items", [])] if (processed and not disputed) else []
     matched, pool = 0, list(p_amts)
     for a in e_amts:
         for i, b in enumerate(pool):

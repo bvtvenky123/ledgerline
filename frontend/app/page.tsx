@@ -51,14 +51,19 @@ export default function Home() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant={replay ? "secondary" : "outline"} title="Mode">
-            {cfg?.live_calls_enabled ? "Live-capable (token required)" : replay ? `Replay of ${replay.model_id} run ${String(replay.run_id).slice(0, 16)}` : "Replay: PENDING (no saved run yet)"}
+          <Badge variant={replay ? "secondary" : "outline"} title={replay?.description ?? "Mode"}>
+            {cfg?.live_calls_enabled ? "Live-capable (token required)" : replay ? `Recorded run: ${replay.n_records} synthetic cases · ${replay.model_id} · ${replay.label}` : "Replay: PENDING (no saved run yet)"}
           </Badge>
           <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle dark mode">
             {dark ? <Sun /> : <Moon />}
           </Button>
         </div>
       </header>
+      {replay && !cfg?.live_calls_enabled && (
+        <p className="mt-3 rounded-md border bg-muted/50 p-2 text-xs text-muted-foreground">
+          {replay.description} Documents without a recorded output show as Not processed; no model call is made here.
+        </p>
+      )}
       {err && <p className="mt-3 rounded-md border border-hold/40 bg-hold/10 p-2 text-sm text-hold">API error: {err}</p>}
       <Tabs value={tab} onValueChange={setTab} className="mt-4">
         <TabsList>

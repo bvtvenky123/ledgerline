@@ -35,8 +35,10 @@ def replay_info() -> dict | None:
     b = replay_bundle()
     if not b:
         return None
-    return {k: b.get(k) for k in ("run_id", "label", "model_id", "prompt_hash", "prompt_version", "pipeline_version",
-                                  "created_at", "split", "code_version")}
+    info = {k: b.get(k) for k in ("run_id", "label", "model_id", "prompt_hash", "prompt_version", "pipeline_version",
+                                  "created_at", "split", "code_version", "description")}
+    info["n_records"] = len(b.get("records", []))
+    return info
 
 
 # ----------------------------------------------------------------------------- docs / fixtures

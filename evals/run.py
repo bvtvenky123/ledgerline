@@ -39,6 +39,7 @@ from app.extract import PROMPT_HASH, PROMPT_VERSION, SYSTEM_PROMPT, OpenAIExtrac
 from app.files import load_document  # noqa: E402
 from app.pipeline import PIPELINE_VERSION, process  # noqa: E402
 from evals import judge as judge_mod  # noqa: E402
+from evals.labels import ReviewError, apply_review, dev_fully_reviewed  # noqa: E402
 from evals.scoring import aggregate, buckets, cost_summary, pct, score_case  # noqa: E402
 
 RUNS = ROOT / "evals" / "runs"
@@ -137,6 +138,14 @@ def cmd_run(a):
         cv = code_version()
         if fz["prompt_hash"] != PROMPT_HASH or fz["app_code_hash"] != cv["app_code_hash"]:
             sys.exit("Code or prompt changed since freeze; held-out run refused. Re-freeze explicitly (and disclose).")
+    if not (GOLD / f"labels_{a.labels}.jsonl").exists():
+        sys.exit(f"Labels version {a.labels} not found.")
+    if a.set == "dev":
+        ok, pending = dev_fully_reviewed(a.labels)
+        if not ok and not a.allow_unreviewed_labels:
+            sys.exit(f"Dev evaluation needs human-reviewed, frozen labels. labels_{a.labels}: "
+                     f"{len(pending)} dev case(s) not reviewed or version not frozen. "
+                     "Complete the label review and run apply-label-review first.")
     if not a.live:
         sys.exit("Evaluation requires real model calls: pass --live (and LIVE_CALLS_ENABLED=true). "
                  "Offline rule tests live in tests/ and are mocked.")
@@ -159,7 +168,7 @@ def cmd_run(a):
                     case_subset=bool(getattr(a, "cases", None)), started_at=started,
                     model_id=s.openai_model, prompt_version=PROMPT_VERSION, prompt_hash=PROMPT_HASH,
                     pipeline_version=PIPELINE_VERSION, dataset_hash=sp["dataset_hash"],
-                    labels_file="labels_v1.jsonl", labels_hash=file_hash(GOLD / "labels_v1.jsonl"),
+                    labels_file=f"labels_{a.labels}.jsonl", labels_hash=file_hash(GOLD / f"labels_{a.labels}.jsonl"),
                     code_version=code_version(), config=config_snapshot(), langfuse_enabled=s.langfuse_enabled,
                     heldout_notice=("Held-out run after freeze." if a.set == "heldout" else None))
     (out / "prompt.txt").write_text(SYSTEM_PROMPT, encoding="utf-8")
@@ -194,7 +203,7 @@ def cmd_run(a):
         note="Conservative: calls that returned no usage keep their worst-case reservation as spent. "
              "Actual API usage is in metrics.cost.")
     write_json(out / "manifest.json", manifest)
-    score_run(out, push_scores=True)
+    score_run(out, push_scores=True, labels_version=a.labels)
     print(f"\nRun saved: {out.relative_to(ROOT)}")
 
 
@@ -229,7 +238,7 @@ def score_run(out: Path, push_scores: bool = False, labels_version: str = "v1"):
                 n_err = sum(v["outcome"] in ("WRONG", "MISS", "EXTRA") for v in r["fields"].values())
                 telemetry.score(r["trace_id"], "routing_correct", 1.0 if r["route_correct"] else 0.0)
                 telemetry.score(r["trace_id"], "field_errors", float(n_err), comment=f"labels {labels_version} "
-                                f"(PENDING HUMAN REVIEW)")
+                                f"({'/'.join(m['labels']['review_status'])})")
         telemetry.flush()
     print(summary_line(m))
 
@@ -393,7 +402,10 @@ def cmd_export_replay(a):
     preds = [json.loads(l) for l in (out / "predictions.jsonl").read_text(encoding="utf-8").splitlines()]
     recs = [dict(document_sha256=p["document_sha256"], case_id=p["case_id"], raw=p.get("raw_extraction"),
                  meta=p["meta"]) for p in preds if p.get("document_sha256")]
+    desc = (f"Recorded results from {len(recs)} synthetic cases (saved real run '{man['label']}', "
+            f"{man['model_id']}). Generated labels pending human review; not evidence of production accuracy.")
     bundle = dict(run_id=man["run_id"], label=man["label"], split=man["split"], model_id=man["model_id"],
+                  description=desc,
                   prompt_hash=man["prompt_hash"], prompt_version=man["prompt_version"],
                   pipeline_version=man["pipeline_version"], code_version=man["code_version"],
                   created_at=man["started_at"], records=recs,
@@ -408,9 +420,16 @@ def cmd_export_replay(a):
                              "routing_accuracy", "straight_through_rate", "auto_posted", "auto_post_field_error",
                              "duplicate", "evidence", "latency", "tokens", "retries", "cost", "per_slice")}
     pub["false_auto_posts"] = len(m["false_auto_posts"])
+    # aggregate count only; renamed so no per-case answer-like key ships in the public bundle
+    pub["duplicate"] = {("seeded" if k == "expected" else k): v for k, v in m["duplicate"].items()}
     pub["run"] = {k: man[k] for k in ("run_id", "label", "split", "model_id", "prompt_hash", "started_at")}
-    pub["labels_status"] = "Generated labels v1 - PENDING HUMAN REVIEW"
-    pub["caveat"] = f"Synthetic data, n={m['n_attempted']}. Not evidence of production accuracy."
+    statuses = m.get("labels", {}).get("review_status") or ["PENDING_HUMAN_REVIEW"]
+    reviewed = statuses == ["HUMAN_REVIEWED"]
+    pub["labels_status"] = (f"Labels {m.get('labels', {}).get('version', 'v1')} - "
+                            + ("human-reviewed" if reviewed else "generated, PENDING HUMAN REVIEW"))
+    pub["caveat"] = (f"Recorded results from {m['n_attempted']} synthetic cases (run '{man['label']}'). Small sample; "
+                     + ("labels human-reviewed by one reviewer. " if reviewed else "generated labels pending human review. ")
+                     + "Not evidence of production accuracy.")
     for extra in a.also or []:
         mm = json.loads((RUNS / extra / "metrics.json").read_text())
         mman = json.loads((RUNS / extra / "manifest.json").read_text())
@@ -507,6 +526,21 @@ def cmd_agreement(a):
     print(json.dumps(res, indent=2))
 
 
+def cmd_apply_label_review(a):
+    src = Path(a.csv)
+    try:
+        s = apply_review(src, a.from_version, a.to_version)
+    except ReviewError as e:
+        sys.exit(f"Label review not applied: {e}")
+    # keep the reviewer's completed CSV with the version it produced (immutable record)
+    rec = ROOT / "evals" / "review" / f"label_review_dev_{a.to_version}_completed.csv"
+    if not rec.exists():
+        rec.write_bytes(src.read_bytes())
+    print(json.dumps(s, indent=2))
+    print(f"Frozen labels_{a.to_version}.jsonl ({s['dev_reviewed']}/{s['dev_total']} dev cases human-reviewed, "
+          f"{s['corrected']} corrected, {s['n_changes']} changes logged).")
+
+
 def main():
     ap = argparse.ArgumentParser(prog="python -m evals.run")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -517,6 +551,13 @@ def main():
     r.add_argument("--live", action="store_true")
     r.add_argument("--yes", action="store_true")
     r.add_argument("--confirm-heldout", action="store_true")
+    r.add_argument("--labels", default="v1", help="label version to score against (e.g. v1.1)")
+    r.add_argument("--allow-unreviewed-labels", action="store_true",
+                   help="diagnostics only: allow a dev run against labels that are not fully human-reviewed")
+    al = sub.add_parser("apply-label-review")
+    al.add_argument("--csv", required=True)
+    al.add_argument("--from-version", default="v1")
+    al.add_argument("--to-version", default="v1.1")
     e = sub.add_parser("estimate")
     e.add_argument("--set", choices=["sample5", "dev", "heldout"], required=True)
     rs = sub.add_parser("rescore")
@@ -543,7 +584,7 @@ def main():
     a = ap.parse_args()
     {"run": cmd_run, "estimate": cmd_estimate, "rescore": cmd_rescore, "freeze": cmd_freeze, "compare": cmd_compare,
      "export-replay": cmd_export_replay, "judge": cmd_judge, "calibration-sheet": cmd_calibration_sheet,
-     "agreement": cmd_agreement}[a.cmd](a)
+     "agreement": cmd_agreement, "apply-label-review": cmd_apply_label_review}[a.cmd](a)
 
 
 if __name__ == "__main__":

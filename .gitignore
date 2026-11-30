@@ -18,3 +18,4 @@ app/static/
 .DS_Store
 Thumbs.db
 .vscode/
+evals/review/*.html

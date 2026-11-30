@@ -44,7 +44,7 @@ export function ResultsView({ active }: { active: boolean }) {
               <Stat label="Straight-through" value={pct(m.straight_through_rate)} hint={`${m.auto_posted}/${m.n_attempted} auto-posted (sim.)`} />
               <Stat label="False auto-posts" value={String(m.false_auto_posts)} hint={`error among auto-posted ${pct(m.auto_post_field_error)}`} />
               <Stat label="Routing accuracy" value={pct(m.routing_accuracy)} />
-              <Stat label="Duplicate recall" value={pct(m.duplicate.recall)} hint={`${m.duplicate.true_positive}/${m.duplicate.expected} seeded · precision ${pct(m.duplicate.precision)}`} />
+              <Stat label="Duplicate recall" value={pct(m.duplicate.recall)} hint={`${m.duplicate.true_positive}/${m.duplicate.seeded ?? m.duplicate.expected} seeded · precision ${pct(m.duplicate.precision)}`} />
               <Stat label="Evidence coverage" value={pct(m.evidence.coverage)} hint={`PDF ${pct(m.evidence.pdf_coverage)}; images unverified by design`} />
               <Stat label="Failures / invalid schema" value={`${m.processing_failures} / ${m.invalid_schema}`} />
               <Stat label="Model latency p50 / p95" value={`${ms(m.latency.model_p50_ms)}`} hint={`p95 ${ms(m.latency.model_p95_ms)}`} />
