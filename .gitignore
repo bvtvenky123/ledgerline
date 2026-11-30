@@ -19,3 +19,7 @@ app/static/
 Thumbs.db
 .vscode/
 evals/review/*.html
+# LLM-judge scores stay local until human calibration ratings are submitted (keeps the rating blind)
+evals/runs/*/judge_judge-v1.jsonl
+evals/runs/*/judge_judge-v1_summary.json
+# unredacted originals of published artifacts live in var/original_artifacts (already ignored via var/)

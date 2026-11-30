@@ -1,0 +1,42 @@
+{
+  "run_id": "20261130T034742Z_sample5_sample5-baseline-v1",
+  "label": "sample5-baseline-v1",
+  "split": "sample5",
+  "case_ids": [
+    "H02",
+    "H04",
+    "X02",
+    "X01",
+    "E03"
+  ],
+  "started_at": "2026-11-30T03:47:42.369077+00:00",
+  "model_id": "gpt-6-luna",
+  "prompt_version": "extract-v1",
+  "prompt_hash": "943c60ee67849c97",
+  "pipeline_version": "pipeline-v1",
+  "dataset_hash": "34f6525aadc482bcecf3b0ec529d447cfcad580d6b68be48f4d5e1475b759a72",
+  "labels_file": "labels_v1.jsonl",
+  "labels_hash": "17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb",
+  "code_version": {
+    "app_code_hash": "4a815f60ea3ea68a",
+    "git_commit": "f656fcf",
+    "app_dirty": false
+  },
+  "config": {
+    "openai_model": "gpt-6-luna",
+    "openai_judge_model": "gpt-6-luna",
+    "openai_reasoning_effort": "low",
+    "max_output_tokens": "4000",
+    "max_retries": "1",
+    "max_concurrency": "2",
+    "min_model_confidence": "0.85",
+    "vendor_match_threshold": "90.0",
+    "invoice_number_dup_threshold": "90.0",
+    "money_tolerance": "0.01",
+    "budget_ceiling_usd": "2.00",
+    "openai_timeout_s": "60.0"
+  },
+  "langfuse_enabled": true,
+  "heldout_notice": null,
+  "finished_at": "2026-11-30T03:47:56.874442+00:00"
+}
