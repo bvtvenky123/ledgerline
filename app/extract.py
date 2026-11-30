@@ -22,8 +22,7 @@ from .config import get_settings
 from .files import DocumentInput
 from .schemas import ExtractionMeta, ModelExtraction
 
-PROMPT_VERSION = "extract-v1"
-SYSTEM_PROMPT = """You extract invoice fields for an accounts-payable review system.
+PROMPT_V1 = """You extract invoice fields for an accounts-payable review system.
 
 Rules:
 - Report only what is printed on the document. If a value is absent or unreadable, return null. Never infer, compute or invent values.
@@ -38,8 +37,31 @@ Rules:
 - evidence: one entry per non-null field, quote = the exact characters printed for that value (copy them verbatim, e.g. "1.234,56" or "14 Mar 2026"), bbox = your estimated region [x0,y0,x1,y1] normalised 0-1 from top-left, or null.
 - confidence: your overall 0-1 confidence that all non-null fields are correct.
 """
-PROMPT_HASH = hashlib.sha256((SYSTEM_PROMPT + json.dumps(ModelExtraction.model_json_schema(), sort_keys=True))
-                             .encode()).hexdigest()[:16]
+
+# extract-v2 = extract-v1 + ONE targeted instruction (dev failure bucket: bank SWIFT misread on images).
+_V2_BANK_RULE = (
+    "- Bank identifiers (bank_iban, bank_swift): transcribe them character by character exactly as printed on this "
+    "document. Preserve every repeated (doubled) letter and do not drop or add characters. Distinguish the letter O from the digit 0 (and the letter I from the digit 1) by reading the "
+    "printed characters themselves. Never reconstruct, complete or correct a code from memory, from vendor reference "
+    "data or from typical code patterns, and never guess missing characters.\n")
+_ANCHOR = "- evidence: one entry per non-null field"
+PROMPT_V2 = PROMPT_V1.replace(_ANCHOR, _V2_BANK_RULE + _ANCHOR, 1)
+assert PROMPT_V2 != PROMPT_V1
+
+PROMPTS = {"extract-v1": PROMPT_V1, "extract-v2": PROMPT_V2}
+
+
+def prompt_hash(text: str) -> str:
+    return hashlib.sha256((text + json.dumps(ModelExtraction.model_json_schema(), sort_keys=True))
+                          .encode()).hexdigest()[:16]
+
+
+# Selected once per process via EXTRACTION_PROMPT_VERSION (default extract-v1). Runs record the version + hash.
+PROMPT_VERSION = get_settings().extraction_prompt_version
+if PROMPT_VERSION not in PROMPTS:
+    raise RuntimeError(f"Unknown EXTRACTION_PROMPT_VERSION {PROMPT_VERSION!r}; known: {sorted(PROMPTS)}")
+SYSTEM_PROMPT = PROMPTS[PROMPT_VERSION]
+PROMPT_HASH = prompt_hash(SYSTEM_PROMPT)
 
 
 @dataclass

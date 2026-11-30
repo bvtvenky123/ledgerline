@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-6-luna"
     openai_judge_model: str = "gpt-6-luna"
     openai_reasoning_effort: str = "low"  # none|low|medium|high ; bounded for cost
+    extraction_prompt_version: str = "extract-v1"  # see app/extract.py PROMPTS; runs record version + hash
     openai_timeout_s: float = 60.0
     max_output_tokens: int = 4000  # hard cap per extraction call (includes reasoning tokens)
     judge_max_output_tokens: int = 1500

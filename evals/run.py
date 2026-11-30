@@ -82,7 +82,7 @@ def code_version() -> dict:
 def config_snapshot() -> dict:
     s = get_settings()
     return {k: str(getattr(s, k)) for k in (
-        "openai_model", "openai_judge_model", "openai_reasoning_effort", "max_output_tokens", "max_retries",
+        "openai_model", "openai_judge_model", "openai_reasoning_effort", "extraction_prompt_version", "max_output_tokens", "max_retries",
         "max_concurrency", "min_model_confidence", "vendor_match_threshold", "invoice_number_dup_threshold",
         "money_tolerance", "budget_ceiling_usd", "openai_timeout_s")}
 
