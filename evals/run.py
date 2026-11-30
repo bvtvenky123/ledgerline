@@ -411,8 +411,11 @@ def cmd_export_replay(a):
     preds = [json.loads(l) for l in (out / "predictions.jsonl").read_text(encoding="utf-8").splitlines()]
     recs = [dict(document_sha256=p["document_sha256"], case_id=p["case_id"], raw=p.get("raw_extraction"),
                  meta=p["meta"]) for p in preds if p.get("document_sha256")]
+    _st = json.loads((out / "metrics.json").read_text()).get("labels", {}).get("review_status") or []
+    _lab = ("labels human-reviewed by one non-specialist reviewer" if _st == ["HUMAN_REVIEWED"]
+            else "generated labels pending human review")
     desc = (f"Recorded results from {len(recs)} synthetic cases (saved real run '{man['label']}', "
-            f"{man['model_id']}). Generated labels pending human review; not evidence of production accuracy.")
+            f"{man['model_id']}); {_lab}. Not evidence of production accuracy.")
     bundle = dict(run_id=man["run_id"], label=man["label"], split=man["split"], model_id=man["model_id"],
                   description=desc,
                   prompt_hash=man["prompt_hash"], prompt_version=man["prompt_version"],

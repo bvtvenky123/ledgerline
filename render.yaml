@@ -1,5 +1,7 @@
-# Render Blueprint: ONE free Docker web service in public replay mode.
-# Secrets use sync:false (entered in the Render Dashboard, never committed).
+# Render Blueprint: ONE free Docker web service in public REPLAY-ONLY mode.
+# No OpenAI or Langfuse secrets are configured: the public demo replays recorded model outputs and cannot make
+# paid model calls. ERP posting is simulated. State (SQLite under var/) is ephemeral on the free plan and is
+# re-seeded from the recorded run on every start. Evaluation labels and runs are not in the image.
 services:
   - type: web
     runtime: docker
@@ -14,19 +16,5 @@ services:
         value: "false"
       - key: APP_MODE
         value: replay
-      - key: OPENAI_MODEL
-        value: gpt-6-luna
-      - key: LANGFUSE_BASE_URL
-        value: https://us.cloud.langfuse.com
       - key: BUDGET_CEILING_USD
-        value: "0.50"
-      - key: LIVE_MAX_DOCS_PER_HOUR
-        value: "5"
-      - key: OPENAI_API_KEY
-        sync: false
-      - key: LANGFUSE_PUBLIC_KEY
-        sync: false
-      - key: LANGFUSE_SECRET_KEY
-        sync: false
-      - key: LIVE_DEMO_TOKEN
-        sync: false
+        value: "0"
