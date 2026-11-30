@@ -71,7 +71,10 @@ def load_review_csv(path: Path) -> dict[str, dict]:
 
 
 def apply_review(csv_path: Path, src_version: str = "v1", new_version: str = "v1.1",
-                 require_complete: bool = True) -> dict:
+                 require_complete: bool = True, rationale_edits: list[dict] | None = None,
+                 reviewer_profile: str | None = None) -> dict:
+    """rationale_edits: [{case_id, rationale, requested_by, reason}] - explanatory text only; never changes
+    expected values, route or flags. Each edit is logged like any other change."""
     src = GOLD / f"labels_{src_version}.jsonl"
     dst = GOLD / f"labels_{new_version}.jsonl"
     changes_path = GOLD / f"label_changes_{new_version}.jsonl"
@@ -147,12 +150,21 @@ def apply_review(csv_path: Path, src_version: str = "v1", new_version: str = "v1
             lab["review_notes"] = r["notes"] or None
         else:
             lab["review_status"] = lab.get("review_status") or "PENDING_HUMAN_REVIEW"
+        for ed in (rationale_edits or []):
+            if ed["case_id"] != cid:
+                continue
+            if cid not in dev:
+                raise ReviewError(f"{cid}: rationale edits are limited to development cases")
+            if ed["rationale"] != lab.get("rationale"):
+                changes.append(dict(case_id=cid, what="rationale", old=lab.get("rationale"), new=ed["rationale"],
+                                    reviewer=ed["requested_by"], note=ed["reason"], reviewed_at=now))
+                lab["rationale"] = ed["rationale"]
         lab["label_version"] = new_version
         lab["derived_from"] = f"labels_{src_version}.jsonl@{src_hash[:16]}"
         out.append(lab)
 
-    dst.write_text("".join(json.dumps(l) + "\n" for l in out), encoding="utf-8")
-    changes_path.write_text("".join(json.dumps(c, default=str) + "\n" for c in changes), encoding="utf-8")
+    dst.write_text("".join(json.dumps(l) + "\n" for l in out), encoding="utf-8", newline="\n")
+    changes_path.write_text("".join(json.dumps(c, default=str) + "\n" for c in changes), encoding="utf-8", newline="\n")
     reviewed = [l["case_id"] for l in out if l["review_status"] == "HUMAN_REVIEWED"]
     summary = dict(
         version=new_version, frozen_at=now, source=f"labels_{src_version}.jsonl", source_sha256=src_hash,
@@ -163,9 +175,11 @@ def apply_review(csv_path: Path, src_version: str = "v1", new_version: str = "v1
         corrected=sum(1 for l in out if l.get("review_decision") == "corrected"),
         n_changes=len(changes), heldout_status="unchanged, PENDING_HUMAN_REVIEW",
         reviewers=sorted({l["reviewer"] for l in out if l.get("reviewer")}),
+        reviewer_profile=reviewer_profile,
+        rationale_edits=len([c for c in changes if c["what"] == "rationale"]),
         note="Reviewed blind to model predictions via the generated review page. Sample-5 cases (H02, H04, "
              "X01, X02, E03) had model results discussed in chat before review.")
-    freeze_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    freeze_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n")
     return summary
 
 

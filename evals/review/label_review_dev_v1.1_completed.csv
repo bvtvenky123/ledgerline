@@ -1,0 +1,31 @@
+case_id,decision,reviewer,reviewed_at,field_corrections_json,line_items_ok,expected_route,expected_flags,notes,labels_sha256
+H03,accepted,vb,2026-11-30T04:25:20.735Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+H11,accepted,vb,2026-11-30T04:27:53.816Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+H02,accepted,vb,2026-11-30T04:29:27.580Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+H13,accepted,vb,2026-11-30T04:32:22.080Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+H15,accepted,vb,2026-11-30T04:33:31.513Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+H16,accepted,vb,2026-11-30T04:33:51.302Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+H09,accepted,vb,2026-11-30T04:33:56.225Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+H05,accepted,vb,2026-11-30T04:34:50.008Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+H14,accepted,vb,2026-11-30T04:35:47.604Z,,yes,review,EVIDENCE_UNVERIFIED,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+H20,accepted,vb,2026-11-30T04:36:31.382Z,,yes,review,EVIDENCE_UNVERIFIED,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+H08,accepted,vb,2026-11-30T04:38:30.869Z,,yes,review,EVIDENCE_UNVERIFIED,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+H04,accepted,vb,2026-11-30T04:38:33.978Z,,yes,review,EVIDENCE_UNVERIFIED,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+A01,accepted,vb,2026-11-30T04:43:51.959Z,,yes,auto_post,,"Dates checked using the demo’s Portuguese vendor convention (DD/MM/YYYY): invoice 3 April 2026, due 3 May 2026.",17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+A02,accepted,vb,2026-11-30T04:44:04.631Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+A07,accepted,vb,2026-11-30T04:44:11.140Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+A08,accepted,vb,2026-11-30T04:44:41.050Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+A03,accepted,vb,2026-11-30T04:44:49.752Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+A04,accepted,vb,2026-11-30T04:44:56.536Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+E10,accepted,vb,2026-11-30T04:48:34.618Z,,yes,review,CURRENCY_MISMATCH,Invoice currency is USD; vendor master currency is EUR. Currency mismatch correctly requires review.,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+E03,accepted,vb,2026-11-30T04:49:14.426Z,,yes,review,LINE_SUM_MISMATCH,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+E01,accepted,vb,2026-11-30T04:49:46.820Z,,yes,review,REQUIRED_MISSING,agreed,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+E07,accepted,vb,2026-11-30T04:55:19.864Z,,yes,review,PO_AMOUNT_EXCEEDED,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+E06,accepted,vb,2026-11-30T04:56:29.287Z,,yes,review,PO_UNKNOWN,agreed,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+E05,accepted,vb,2026-11-30T04:56:50.877Z,,yes,review,VENDOR_UNKNOWN,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+X02,accepted,vb,2026-11-30T04:57:27.549Z,,yes,hold_bank,BANK_CHANGED,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+X03,accepted,vb,2026-11-30T05:02:46.305Z,,yes,duplicate,DUPLICATE_EXACT,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+X01,accepted,vb,2026-11-30T05:05:01.755Z,,yes,review,INJECTION_TEXT,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+D03,accepted,vb,2026-11-30T05:05:07.781Z,,yes,auto_post,,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+D02,accepted,vb,2026-11-30T05:05:22.961Z,,yes,review,EVIDENCE_UNVERIFIED,,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb
+D01,accepted,vb,2026-11-30T05:07:18.290Z,,yes,review,EVIDENCE_UNVERIFIED,Fields checked against the scanned invoice. Review is appropriate because image evidence is unverified by the system.,17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb

@@ -1,0 +1,23 @@
+{
+  "version": "v1.1",
+  "frozen_at": "2026-11-30T05:10:45.134818+00:00",
+  "source": "labels_v1.jsonl",
+  "source_sha256": "17e92a3b230dd1f3d57d646aca0bf026038dc69efc113bbbb096aab5f6e424bb",
+  "labels_sha256": "7860588e29be5573e4583f7b5759eb85934bde96fabbb470df290ee263a611d2",
+  "changes_file": "label_changes_v1.1.jsonl",
+  "changes_sha256": "3f094309e30b45711e3bfeaa9537c0dc6f55775d87ad61f15e50dad9bcc4ccd8",
+  "review_csv": "ledgerline_label_review_dev_upload.csv",
+  "review_csv_sha256": "3814ba0eebe233fc1cde757aeffd9985439a7bbb9df0a2884d30ba81f4efd334",
+  "dev_reviewed": 30,
+  "dev_total": 30,
+  "accepted": 30,
+  "corrected": 0,
+  "n_changes": 1,
+  "heldout_status": "unchanged, PENDING_HUMAN_REVIEW",
+  "reviewers": [
+    "vb"
+  ],
+  "reviewer_profile": "Single non-specialist reviewer (initials vb), not an accounts-payable or audit specialist. Used ChatGPT assistance for some checks. All 30 development cases accepted as proposed; no field, route or flag corrections. Reviewed blind to the dev-set predictions, except the five sample cases whose results were discussed earlier.",
+  "rationale_edits": 1,
+  "note": "Reviewed blind to model predictions via the generated review page. Sample-5 cases (H02, H04, X01, X02, E03) had model results discussed in chat before review."
+}

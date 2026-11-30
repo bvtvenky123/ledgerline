@@ -528,8 +528,10 @@ def cmd_agreement(a):
 
 def cmd_apply_label_review(a):
     src = Path(a.csv)
+    edits = json.loads(Path(a.rationale_edits).read_text(encoding="utf-8")) if a.rationale_edits else None
     try:
-        s = apply_review(src, a.from_version, a.to_version)
+        s = apply_review(src, a.from_version, a.to_version, rationale_edits=edits,
+                         reviewer_profile=a.reviewer_profile)
     except ReviewError as e:
         sys.exit(f"Label review not applied: {e}")
     # keep the reviewer's completed CSV with the version it produced (immutable record)
@@ -558,6 +560,8 @@ def main():
     al.add_argument("--csv", required=True)
     al.add_argument("--from-version", default="v1")
     al.add_argument("--to-version", default="v1.1")
+    al.add_argument("--rationale-edits", help="JSON file: [{case_id, rationale, requested_by, reason}]")
+    al.add_argument("--reviewer-profile", help="who reviewed and how (recorded in the freeze file)")
     e = sub.add_parser("estimate")
     e.add_argument("--set", choices=["sample5", "dev", "heldout"], required=True)
     rs = sub.add_parser("rescore")

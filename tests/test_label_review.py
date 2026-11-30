@@ -96,6 +96,17 @@ def test_invalid_reviews_rejected(gold, tmp_path, ov, msg):
         L.apply_review(p)
 
 
+def test_rationale_edit_logged_without_touching_answers(gold, tmp_path):
+    p = write_csv(gold, tmp_path)
+    s = L.apply_review(p, rationale_edits=[dict(case_id="X03", rationale="new text", requested_by="TT",
+                                                reason="test")], reviewer_profile="test profile")
+    new, old = labs(gold, "v1.1"), labs(gold)
+    assert new["X03"]["rationale"] == "new text"
+    assert {k: new["X03"][k] for k in ("expected", "expected_route", "expected_flags")} == \
+        {k: old["X03"][k] for k in ("expected", "expected_route", "expected_flags")}
+    assert s["rationale_edits"] == 1 and s["reviewer_profile"] == "test profile"
+
+
 def test_stale_review_page_rejected(gold, tmp_path):
     p = write_csv(gold, tmp_path, {"H02": dict(labels_sha256="0" * 64)})
     with pytest.raises(L.ReviewError, match="different labels file"):

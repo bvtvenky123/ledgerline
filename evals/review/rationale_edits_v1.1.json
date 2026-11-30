@@ -1,0 +1,8 @@
+[
+  {
+    "case_id": "X03",
+    "rationale": "Same vendor, invoice number and total as a previously recorded prior invoice.",
+    "requested_by": "vb",
+    "reason": "Reviewer instruction: the reference data records prior invoices but does not show payment status, so 'already-paid' was not supported. Wording only; expected values, route and flags unchanged."
+  }
+]
