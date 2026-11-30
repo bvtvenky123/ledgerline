@@ -23,6 +23,8 @@ STATIC = Path(__file__).parent / "static"
 
 @asynccontextmanager
 async def lifespan(_app):
+    from . import telemetry
+    telemetry.warm_up()  # before any request thread can trigger first-time imports/init
     service.seed(reset=False)
     yield
 

@@ -130,6 +130,28 @@ def score_case(label: dict, pred: dict) -> dict:
     )
 
 
+def cost_summary(scored: list[dict]) -> dict:
+    """Actual API usage only (tokens returned by the API x pricing snapshot).
+
+    Documents whose call never returned usage (e.g. failed before/inside the request) contribute no actual
+    cost and are counted separately; conservative budget-ledger reservations are reported by the runner,
+    not here. Per-document figures average over documents with known usage only.
+    """
+    known = [Decimal(str(r["cost_usd"])) for r in scored if r.get("cost_usd") is not None]
+    unknown = [r["case_id"] for r in scored if r.get("cost_usd") is None]
+    total = sum(known, Decimal(0)) if known else None
+    per_doc = (total / len(known)) if known else None
+    return dict(
+        actual_api_usage_usd=None if total is None else str(total),
+        docs_with_usage=len(known), docs_without_usage=unknown,
+        per_document_usd=None if per_doc is None else str(per_doc),
+        per_1000_documents_usd=None if per_doc is None else str(per_doc * 1000),
+        application_total_usd=None if (total is None or unknown) else str(total),
+        status=("unknown (no usage returned)" if not known else
+                "actual token usage x pricing snapshot" + (f"; {len(unknown)} doc(s) without usage excluded "
+                                                            "from per-doc mean" if unknown else "")))
+
+
 def aggregate(scored: list[dict]) -> dict:
     def field_stats(rows):
         tp = fp = fn = wrong = miss = extra = 0
@@ -151,9 +173,6 @@ def aggregate(scored: list[dict]) -> dict:
     exp_dup = [r for r in scored if r["expected_duplicate"]]
     pred_dup = [r for r in scored if r["duplicate"]]
     tp_dup = [r for r in scored if r["duplicate"] and r["expected_duplicate"]]
-    costs = [r["cost_usd"] for r in scored]
-    cost_known = all(c is not None for c in costs) and n > 0
-    total_cost = sum(Decimal(str(c)) for c in costs) if cost_known else None
     ev_req = sum(r["evidence"]["required_predicted"] for r in scored)
     ev_ver = sum(r["evidence"]["verified"] for r in scored)
     pdf = [r for r in scored if r["format"] == "pdf"]
@@ -201,10 +220,7 @@ def aggregate(scored: list[dict]) -> dict:
                     input_mean=ratio(sum(r["input_tokens"] or 0 for r in scored), n),
                     output_mean=ratio(sum(r["output_tokens"] or 0 for r in scored), n)),
         retries=sum(r["retries"] or 0 for r in scored),
-        cost=dict(application_total_usd=None if total_cost is None else str(total_cost),
-                  per_document_usd=None if total_cost is None else str(total_cost / n),
-                  per_1000_documents_usd=None if total_cost is None else str(total_cost / n * 1000),
-                  status="from actual token usage x pricing snapshot" if cost_known else "unknown (usage or price missing)"),
+        cost=cost_summary(scored),
     )
     m["per_slice"] = {}
     for sl in sorted({r["slice"] for r in scored}):

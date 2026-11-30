@@ -1,0 +1,194 @@
+{
+  "n_attempted": 5,
+  "n_processed": 5,
+  "processing_failures": 0,
+  "invalid_schema": 0,
+  "fields": {
+    "tp": 57,
+    "wrong": 0,
+    "missing": 0,
+    "extra": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "field_error_rate": 0.0
+  },
+  "per_field": {
+    "vendor_name": {
+      "tp": 5,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "invoice_number": {
+      "tp": 5,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "invoice_date": {
+      "tp": 5,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "due_date": {
+      "tp": 5,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "currency": {
+      "tp": 5,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "po_reference": {
+      "tp": 5,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "subtotal": {
+      "tp": 5,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "tax": {
+      "tp": 5,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "total": {
+      "tp": 5,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "bank_iban": {
+      "tp": 4,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "bank_swift": {
+      "tp": 4,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    },
+    "bank_account_name": {
+      "tp": 4,
+      "wrong": 0,
+      "missing": 0,
+      "extra": 0,
+      "accuracy": 1.0
+    }
+  },
+  "line_items": {
+    "amount_recall": 1.0,
+    "amount_precision": 1.0
+  },
+  "routing_accuracy": 1.0,
+  "route_confusion": {
+    "auto_post": {
+      "auto_post": 1
+    },
+    "review": {
+      "review": 3
+    },
+    "hold_bank": {
+      "hold_bank": 1
+    }
+  },
+  "straight_through_rate": 0.2,
+  "auto_posted": 1,
+  "false_auto_posts": [],
+  "auto_post_field_error": 0.0,
+  "auto_posted_with_any_field_error": [],
+  "duplicate": {
+    "expected": 0,
+    "flagged": 0,
+    "true_positive": 0,
+    "precision": null,
+    "recall": null
+  },
+  "evidence": {
+    "required_fields_predicted": 25,
+    "verified": 20,
+    "coverage": 0.8,
+    "pdf_coverage": 1.0,
+    "located_in_expected_region": 1.0
+  },
+  "expected_flag_recall": 1.0,
+  "latency": {
+    "model_p50_ms": 5696.105699986219,
+    "model_p95_ms": 7537.871879991144,
+    "pipeline_p50_ms": 5717.42260013707,
+    "pipeline_p95_ms": 7562.2686598449945,
+    "note": "Model latency is API wall time; human handling time is measured separately in the UI."
+  },
+  "tokens": {
+    "input_total": 12359,
+    "output_total": 4238,
+    "input_mean": 2471.8,
+    "output_mean": 847.6
+  },
+  "retries": 0,
+  "cost": {
+    "actual_api_usage_usd": "0.00237462",
+    "docs_with_usage": 5,
+    "docs_without_usage": [],
+    "per_document_usd": "0.000474924",
+    "per_1000_documents_usd": "0.474924000",
+    "application_total_usd": "0.00237462",
+    "status": "actual token usage x pricing snapshot"
+  },
+  "per_slice": {
+    "adversarial": {
+      "n": 2,
+      "field_f1": 1.0,
+      "field_error_rate": 0.0,
+      "routing_accuracy": 1.0,
+      "stp": 0.0,
+      "failures": 0
+    },
+    "edge": {
+      "n": 1,
+      "field_f1": 1.0,
+      "field_error_rate": 0.0,
+      "routing_accuracy": 1.0,
+      "stp": 0.0,
+      "failures": 0
+    },
+    "happy": {
+      "n": 2,
+      "field_f1": 1.0,
+      "field_error_rate": 0.0,
+      "routing_accuracy": 1.0,
+      "stp": 0.5,
+      "failures": 0
+    }
+  },
+  "labels": {
+    "version": "v1",
+    "review_status": [
+      "PENDING_HUMAN_REVIEW"
+    ]
+  },
+  "failure_buckets": {}
+}

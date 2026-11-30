@@ -39,7 +39,7 @@ from app.extract import PROMPT_HASH, PROMPT_VERSION, SYSTEM_PROMPT, OpenAIExtrac
 from app.files import load_document  # noqa: E402
 from app.pipeline import PIPELINE_VERSION, process  # noqa: E402
 from evals import judge as judge_mod  # noqa: E402
-from evals.scoring import aggregate, buckets, pct, score_case  # noqa: E402
+from evals.scoring import aggregate, buckets, cost_summary, pct, score_case  # noqa: E402
 
 RUNS = ROOT / "evals" / "runs"
 GOLD = ROOT / "evals" / "golden"
@@ -122,6 +122,12 @@ def observed_mean_cost() -> Decimal | None:
 def cmd_run(a):
     s = get_settings()
     ids = case_ids(a.set)
+    if getattr(a, "cases", None):
+        wanted = [c.strip() for c in a.cases.split(",") if c.strip()]
+        bad = [c for c in wanted if c not in ids]
+        if bad:
+            sys.exit(f"--cases must be members of set {a.set}: {bad}")
+        ids = wanted
     if a.set == "heldout":
         if not a.confirm_heldout:
             sys.exit("Held-out evaluation requires --confirm-heldout (run only after dev choices are frozen).")
@@ -148,7 +154,9 @@ def cmd_run(a):
     out.mkdir(parents=True, exist_ok=False)
     started = datetime.now(timezone.utc).isoformat()
     sp = splits()
-    manifest = dict(run_id=run_id, label=a.label, split=a.set, case_ids=ids, started_at=started,
+    ledger_before = led.spent()
+    manifest = dict(run_id=run_id, label=a.label, split=a.set, case_ids=ids,
+                    case_subset=bool(getattr(a, "cases", None)), started_at=started,
                     model_id=s.openai_model, prompt_version=PROMPT_VERSION, prompt_hash=PROMPT_HASH,
                     pipeline_version=PIPELINE_VERSION, dataset_hash=sp["dataset_hash"],
                     labels_file="labels_v1.jsonl", labels_hash=file_hash(GOLD / "labels_v1.jsonl"),
@@ -172,13 +180,19 @@ def cmd_run(a):
         print(f"  {cid}: {rec.get('route')}  {(rec.get('meta') or {}).get('latency_ms') or 0:.0f} ms", flush=True)
         return rec
 
+    telemetry.warm_up()  # main thread: no first-time imports/init inside workers
     with cf.ThreadPoolExecutor(max_workers=s.max_concurrency) as ex:
-        preds = list(ex.map(one, ids))
+        preds = list(ex.map(telemetry.isolated(one), ids))
     telemetry.flush()
     with (out / "predictions.jsonl").open("w", encoding="utf-8") as f:
         for p in preds:
             f.write(json.dumps(p, default=str) + "\n")
     manifest["finished_at"] = datetime.now(timezone.utc).isoformat()
+    manifest["budget_ledger"] = dict(
+        charged_this_run_usd=str(led.spent() - ledger_before), total_after_usd=str(led.spent()),
+        ceiling_usd=str(led.ceiling),
+        note="Conservative: calls that returned no usage keep their worst-case reservation as spent. "
+             "Actual API usage is in metrics.cost.")
     write_json(out / "manifest.json", manifest)
     score_run(out, push_scores=True)
     print(f"\nRun saved: {out.relative_to(ROOT)}")
@@ -225,7 +239,8 @@ def summary_line(m):
             f"field error {pct(m['fields']['field_error_rate'])} | routing {pct(m['routing_accuracy'])} | "
             f"STP {pct(m['straight_through_rate'])} | false auto-posts {len(m['false_auto_posts'])} | "
             f"dup R {pct(m['duplicate']['recall'])} | failures {m['processing_failures']} | "
-            f"cost ${m['cost']['application_total_usd'] or 'unknown'}")
+            f"actual API cost ${m['cost'].get('actual_api_usage_usd') or 'unknown'} "
+            f"({m['cost'].get('docs_with_usage', '?')} docs with usage)")
 
 
 def fmt(x, money=False):
@@ -260,11 +275,13 @@ def render_report(man, m, scored) -> str:
          f"| Line-item amount recall / precision | {pct(m['line_items']['amount_recall'])} / {pct(m['line_items']['amount_precision'])} |",
          f"| Processing failures / invalid schema | {m['processing_failures']} / {m['invalid_schema']} |",
          f"| Model latency p50 / p95 | {fmt(m['latency']['model_p50_ms'])} / {fmt(m['latency']['model_p95_ms'])} ms |",
-         f"| Pipeline latency p50 / p95 | {fmt(m['latency']['pipeline_p50_ms'])} / {fmt(m['latency']['pipeline_p95_ms'])} ms |",
+         f"| End-to-end pipeline latency p50 / p95 | {fmt(m['latency']['pipeline_p50_ms'])} / {fmt(m['latency']['pipeline_p95_ms'])} ms |",
          f"| Tokens in / out (mean) | {fmt(m['tokens']['input_mean'])} / {fmt(m['tokens']['output_mean'])} |",
          f"| Retries | {m['retries']} |",
-         f"| App cost total / per doc / per 1,000 | {fmt(m['cost']['application_total_usd'], True)} / "
+         f"| Actual API usage (app) total / per doc / per 1,000 | {fmt(m['cost'].get('actual_api_usage_usd'), True)} / "
          f"{fmt(m['cost']['per_document_usd'], True)} / {fmt(m['cost']['per_1000_documents_usd'], True)} ({m['cost']['status']}) |",
+         f"| Budget ledger charged this run (incl. kept reservations) | "
+         f"{fmt((man.get('budget_ledger') or {}).get('charged_this_run_usd'), True)} |",
          "", "## Per slice", "", "| Slice | n | Field F1 | Field error | Routing | STP | Failures |", "|---|---|---|---|---|---|---|"]
     for sl, v in m["per_slice"].items():
         L.append(f"| {sl} | {v['n']} | {pct(v['field_f1'])} | {pct(v['field_error_rate'])} | "
@@ -318,6 +335,10 @@ def cmd_compare(a):
     sa = {r["case_id"]: r for r in map(json.loads, (A / "scored.jsonl").read_text().splitlines())}
     sb = {r["case_id"]: r for r in map(json.loads, (B / "scored.jsonl").read_text().splitlines())}
     common = sorted(set(sa) & set(sb))
+    # Cost recomputed from per-case rows with the current definition, so older runs' saved metrics are
+    # compared like-for-like without rewriting them.
+    ca, cb = cost_summary(list(sa.values())), cost_summary(list(sb.values()))
+    ma, mb = dict(ma, cost=ca), dict(mb, cost=cb)
 
     def ok(r):
         return r["route_correct"] and not any(v["outcome"] in ("WRONG", "MISS", "EXTRA") for v in r["fields"].values())
@@ -333,15 +354,25 @@ def cmd_compare(a):
             ("Evidence coverage", pct(ma["evidence"]["coverage"]), pct(mb["evidence"]["coverage"])),
             ("Duplicate recall", pct(ma["duplicate"]["recall"]), pct(mb["duplicate"]["recall"])),
             ("Processing failures", ma["processing_failures"], mb["processing_failures"]),
+            ("Field error among auto-posted", pct(ma["auto_post_field_error"]), pct(mb["auto_post_field_error"])),
             ("Model p50 / p95 ms", f"{fmt(ma['latency']['model_p50_ms'])} / {fmt(ma['latency']['model_p95_ms'])}",
              f"{fmt(mb['latency']['model_p50_ms'])} / {fmt(mb['latency']['model_p95_ms'])}"),
+            ("End-to-end p50 / p95 ms", f"{fmt(ma['latency']['pipeline_p50_ms'])} / {fmt(ma['latency']['pipeline_p95_ms'])}",
+             f"{fmt(mb['latency']['pipeline_p50_ms'])} / {fmt(mb['latency']['pipeline_p95_ms'])}"),
+            ("Traces recorded", sum(bool(sa[c].get("trace_id")) for c in common),
+             sum(bool(sb[c].get("trace_id")) for c in common)),
+            ("Actual API usage (USD)", fmt(ca["actual_api_usage_usd"], True), fmt(cb["actual_api_usage_usd"], True)),
+            ("Docs with usage / without", f"{ca['docs_with_usage']} / {len(ca['docs_without_usage'])}",
+             f"{cb['docs_with_usage']} / {len(cb['docs_without_usage'])}"),
             ("Cost per doc", fmt(ma["cost"]["per_document_usd"], True), fmt(mb["cost"]["per_document_usd"], True)),
             ("Cost per 1,000 docs", fmt(ma["cost"]["per_1000_documents_usd"], True),
              fmt(mb["cost"]["per_1000_documents_usd"], True))]
     L = [f"# Compare {a.a} -> {a.b}", "", f"Common cases: {len(common)}", "", "| Metric | A | B |", "|---|---|---|"]
     L += [f"| {k} | {x} | {y} |" for k, x, y in rows]
-    L += ["", f"**Fixed** ({len(fixed)}): {', '.join(fixed) or '-'}",
-          f"**Regressions** ({len(regress)}): {', '.join(regress) or '-'}", "",
+    L += ["", f"**Failed in A, passed in B** ({len(fixed)}): {', '.join(fixed) or '-'}",
+          f"**Passed in A, failed in B** ({len(regress)}): {', '.join(regress) or '-'}", "",
+          "These lists are outcome changes only. They do not attribute a change to any code change; with a "
+          "non-deterministic model, a single rerun can pass or fail by chance.", "",
           "Bucket counts (A -> B):", ""]
     keys = sorted(set(ma["failure_buckets"]) | set(mb["failure_buckets"]))
     for k in keys:
@@ -409,8 +440,9 @@ def cmd_judge(a):
         sys.exit("Refusing: over budget or missing --yes.")
     j = judge_mod.Judge(led)
     results = []
+    telemetry.warm_up()
     with cf.ThreadPoolExecutor(max_workers=s.max_concurrency) as ex:
-        for r in ex.map(lambda p: j.judge(p, case_doc(p["case_id"])[0]), preds):
+        for r in ex.map(telemetry.isolated(lambda p: j.judge(p, case_doc(p["case_id"])[0])), preds):
             results.append(r)
             if r.get("trace_id") and r.get("scores"):
                 telemetry.score(r["trace_id"], "judge_grounding", float(r["scores"]["grounding"]),
@@ -480,6 +512,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
     r.add_argument("--set", choices=["sample5", "dev", "heldout"], required=True)
+    r.add_argument("--cases", help="comma-separated subset of the set (diagnostic runs)")
     r.add_argument("--label", default="v1")
     r.add_argument("--live", action="store_true")
     r.add_argument("--yes", action="store_true")
