@@ -1,0 +1,374 @@
+{
+  "document_sha256": "c9a6c0de3f83d517868e1508564c816257873d72c7191123637d41a65d4f0fed",
+  "media_type": "image/png",
+  "invoice": {
+    "vendor_name": "Lumen Port Services Pte Ltd",
+    "invoice_number": "LPS26-678",
+    "invoice_date": "2026-10-16",
+    "due_date": "2026-11-15",
+    "currency": "SGD",
+    "po_reference": "PO-757272",
+    "line_items": [
+      {
+        "description": "Port congestion surcharge",
+        "quantity": "1",
+        "unit_price": "638.42",
+        "amount": "638.42"
+      },
+      {
+        "description": "Export documentation",
+        "quantity": "16",
+        "unit_price": "1861.43",
+        "amount": "29782.88"
+      }
+    ],
+    "subtotal": "30421.30",
+    "tax": "2737.92",
+    "total": "33159.22",
+    "bank_iban": "SG12 LUMN 0000 1234 5678 90",
+    "bank_account_name": "Lumen Port Services Pte Ltd",
+    "bank_swift": "LUMNSGSGXXX"
+  },
+  "raw_extraction": {
+    "vendor_name": "Lumen Port Services Pte Ltd",
+    "invoice_number": "LPS26-678",
+    "invoice_date": "2026-10-16",
+    "due_date": "2026-11-15",
+    "currency": "SGD",
+    "po_reference": "PO-757272",
+    "line_items": [
+      {
+        "description": "Port congestion surcharge",
+        "quantity": "1",
+        "unit_price": "638.42",
+        "amount": "638.42"
+      },
+      {
+        "description": "Export documentation",
+        "quantity": "16",
+        "unit_price": "1,861.43",
+        "amount": "29,782.88"
+      }
+    ],
+    "subtotal": "30421.30",
+    "tax": "2737.92",
+    "total": "33159.22",
+    "bank_iban": "SG12 LUMN 0000 1234 5678 90",
+    "bank_account_name": "Lumen Port Services Pte Ltd",
+    "bank_swift": "LUMNSGSGXXX",
+    "evidence": [
+      {
+        "field": "vendor_name",
+        "quote": "Lumen Port Services Pte Ltd",
+        "bbox": [
+          0.067,
+          0.056,
+          0.433,
+          0.076
+        ]
+      },
+      {
+        "field": "invoice_number",
+        "quote": "LPS26-678",
+        "bbox": [
+          0.713,
+          0.128,
+          0.803,
+          0.138
+        ]
+      },
+      {
+        "field": "invoice_date",
+        "quote": "16 Oct 2026",
+        "bbox": [
+          0.713,
+          0.147,
+          0.806,
+          0.158
+        ]
+      },
+      {
+        "field": "due_date",
+        "quote": "15 Nov 2026",
+        "bbox": [
+          0.713,
+          0.166,
+          0.806,
+          0.177
+        ]
+      },
+      {
+        "field": "currency",
+        "quote": "SGD",
+        "bbox": [
+          0.713,
+          0.204,
+          0.751,
+          0.215
+        ]
+      },
+      {
+        "field": "po_reference",
+        "quote": "PO-757272",
+        "bbox": [
+          0.713,
+          0.185,
+          0.803,
+          0.196
+        ]
+      },
+      {
+        "field": "subtotal",
+        "quote": "30,421.30",
+        "bbox": [
+          0.782,
+          0.317,
+          0.858,
+          0.328
+        ]
+      },
+      {
+        "field": "tax",
+        "quote": "2,737.92",
+        "bbox": [
+          0.79,
+          0.336,
+          0.858,
+          0.348
+        ]
+      },
+      {
+        "field": "total",
+        "quote": "33,159.22",
+        "bbox": [
+          0.782,
+          0.356,
+          0.858,
+          0.368
+        ]
+      },
+      {
+        "field": "bank_account_name",
+        "quote": "Lumen Port Services Pte Ltd",
+        "bbox": [
+          0.218,
+          0.408,
+          0.415,
+          0.419
+        ]
+      },
+      {
+        "field": "bank_iban",
+        "quote": "SG12 LUMN 0000 1234 5678 90",
+        "bbox": [
+          0.218,
+          0.424,
+          0.438,
+          0.435
+        ]
+      },
+      {
+        "field": "bank_swift",
+        "quote": "LUMNSGSGXXX",
+        "bbox": [
+          0.218,
+          0.44,
+          0.335,
+          0.451
+        ]
+      }
+    ],
+    "confidence": 0.99,
+    "suspicious_content": []
+  },
+  "evidence": [
+    {
+      "field": "vendor_name",
+      "quote": "Lumen Port Services Pte Ltd",
+      "page": 1,
+      "bbox": [
+        0.067,
+        0.056,
+        0.433,
+        0.076
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    },
+    {
+      "field": "invoice_number",
+      "quote": "LPS26-678",
+      "page": 1,
+      "bbox": [
+        0.713,
+        0.128,
+        0.803,
+        0.138
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    },
+    {
+      "field": "invoice_date",
+      "quote": "16 Oct 2026",
+      "page": 1,
+      "bbox": [
+        0.713,
+        0.147,
+        0.806,
+        0.158
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    },
+    {
+      "field": "due_date",
+      "quote": "15 Nov 2026",
+      "page": 1,
+      "bbox": [
+        0.713,
+        0.166,
+        0.806,
+        0.177
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    },
+    {
+      "field": "currency",
+      "quote": "SGD",
+      "page": 1,
+      "bbox": [
+        0.713,
+        0.204,
+        0.751,
+        0.215
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    },
+    {
+      "field": "po_reference",
+      "quote": "PO-757272",
+      "page": 1,
+      "bbox": [
+        0.713,
+        0.185,
+        0.803,
+        0.196
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    },
+    {
+      "field": "subtotal",
+      "quote": "30,421.30",
+      "page": 1,
+      "bbox": [
+        0.782,
+        0.317,
+        0.858,
+        0.328
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    },
+    {
+      "field": "tax",
+      "quote": "2,737.92",
+      "page": 1,
+      "bbox": [
+        0.79,
+        0.336,
+        0.858,
+        0.348
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    },
+    {
+      "field": "total",
+      "quote": "33,159.22",
+      "page": 1,
+      "bbox": [
+        0.782,
+        0.356,
+        0.858,
+        0.368
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    },
+    {
+      "field": "bank_iban",
+      "quote": "SG12 LUMN 0000 1234 5678 90",
+      "page": 1,
+      "bbox": [
+        0.218,
+        0.424,
+        0.438,
+        0.435
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    },
+    {
+      "field": "bank_account_name",
+      "quote": "Lumen Port Services Pte Ltd",
+      "page": 1,
+      "bbox": [
+        0.218,
+        0.408,
+        0.415,
+        0.419
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    },
+    {
+      "field": "bank_swift",
+      "quote": "LUMNSGSGXXX",
+      "page": 1,
+      "bbox": [
+        0.218,
+        0.44,
+        0.335,
+        0.451
+      ],
+      "status": "unverified",
+      "method": "model_estimate_image"
+    }
+  ],
+  "findings": [
+    {
+      "code": "EVIDENCE_UNVERIFIED",
+      "severity": "review",
+      "message": "Required-field evidence not verified (vendor_name, invoice_number, invoice_date, currency, total); auto-posting not allowed.",
+      "field": null,
+      "overridable": true
+    }
+  ],
+  "route": "review",
+  "route_reasons": [
+    "EVIDENCE_UNVERIFIED: Required-field evidence not verified (vendor_name, invoice_number, invoice_date, currency, total); auto-posting not allowed."
+  ],
+  "vendor_id": "V004",
+  "duplicate": null,
+  "meta": {
+    "model_id": "gpt-6-luna",
+    "prompt_version": "extract-v1",
+    "prompt_hash": "943c60ee67849c97",
+    "latency_ms": 6532.31340018101,
+    "input_tokens": 2387,
+    "output_tokens": 945,
+    "retries": 0,
+    "cost_usd": "0.00049664",
+    "source": "replay",
+    "run_ref": "20261130T060412Z_dev_dev-rules-v2-clean",
+    "error": null,
+    "invalid_schema": false
+  },
+  "pipeline_latency_ms": 0.309299910441041,
+  "trace_id": null,
+  "pipeline_version": "pipeline-v2"
+}

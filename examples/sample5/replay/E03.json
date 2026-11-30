@@ -1,0 +1,317 @@
+{
+  "document_sha256": "b613d2c0b4dce1d165572f226fb1e74a251516b0dda83b1872969e43e69530b3",
+  "media_type": "application/pdf",
+  "invoice": {
+    "vendor_name": "Lumen Port Services Pte Ltd",
+    "invoice_number": "LPS26-641",
+    "invoice_date": "2026-10-27",
+    "due_date": "2026-11-26",
+    "currency": "SGD",
+    "po_reference": "PO-752519",
+    "line_items": [
+      {
+        "description": "Port congestion surcharge",
+        "quantity": "16",
+        "unit_price": "771.15",
+        "amount": "12338.40"
+      },
+      {
+        "description": "Fuel surcharge",
+        "quantity": "4",
+        "unit_price": "392.93",
+        "amount": "1571.72"
+      },
+      {
+        "description": "Last-mile delivery",
+        "quantity": "9",
+        "unit_price": "1378.46",
+        "amount": "12406.14"
+      }
+    ],
+    "subtotal": "26416.26",
+    "tax": "2368.46",
+    "total": "28784.72",
+    "bank_iban": null,
+    "bank_account_name": null,
+    "bank_swift": null
+  },
+  "raw_extraction": {
+    "vendor_name": "Lumen Port Services Pte Ltd",
+    "invoice_number": "LPS26-641",
+    "invoice_date": "2026-10-27",
+    "due_date": "2026-11-26",
+    "currency": "SGD",
+    "po_reference": "PO-752519",
+    "line_items": [
+      {
+        "description": "Port congestion surcharge",
+        "quantity": "16",
+        "unit_price": "771.15",
+        "amount": "12338.40"
+      },
+      {
+        "description": "Fuel surcharge",
+        "quantity": "4",
+        "unit_price": "392.93",
+        "amount": "1571.72"
+      },
+      {
+        "description": "Last-mile delivery",
+        "quantity": "9",
+        "unit_price": "1378.46",
+        "amount": "12406.14"
+      }
+    ],
+    "subtotal": "26416.26",
+    "tax": "2368.46",
+    "total": "28784.72",
+    "bank_iban": null,
+    "bank_account_name": null,
+    "bank_swift": null,
+    "evidence": [
+      {
+        "field": "vendor_name",
+        "quote": "Lumen Port Services Pte Ltd",
+        "bbox": [
+          0.067,
+          0.059,
+          0.366,
+          0.074
+        ]
+      },
+      {
+        "field": "invoice_number",
+        "quote": "LPS26-641",
+        "bbox": [
+          0.764,
+          0.127,
+          0.849,
+          0.141
+        ]
+      },
+      {
+        "field": "invoice_date",
+        "quote": "27 Oct 2026",
+        "bbox": [
+          0.764,
+          0.146,
+          0.857,
+          0.159
+        ]
+      },
+      {
+        "field": "due_date",
+        "quote": "26 Nov 2026",
+        "bbox": [
+          0.764,
+          0.166,
+          0.857,
+          0.179
+        ]
+      },
+      {
+        "field": "currency",
+        "quote": "SGD",
+        "bbox": [
+          0.764,
+          0.204,
+          0.801,
+          0.218
+        ]
+      },
+      {
+        "field": "po_reference",
+        "quote": "PO-752519",
+        "bbox": [
+          0.764,
+          0.185,
+          0.854,
+          0.199
+        ]
+      },
+      {
+        "field": "subtotal",
+        "quote": "26,416.26",
+        "bbox": [
+          0.78,
+          0.334,
+          0.857,
+          0.347
+        ]
+      },
+      {
+        "field": "tax",
+        "quote": "2,368.46",
+        "bbox": [
+          0.79,
+          0.353,
+          0.857,
+          0.366
+        ]
+      },
+      {
+        "field": "total",
+        "quote": "28,784.72",
+        "bbox": [
+          0.78,
+          0.372,
+          0.857,
+          0.386
+        ]
+      }
+    ],
+    "confidence": 0.99,
+    "suspicious_content": []
+  },
+  "evidence": [
+    {
+      "field": "vendor_name",
+      "quote": "Lumen Port Services Pte Ltd",
+      "page": 1,
+      "bbox": [
+        0.0672,
+        0.059,
+        0.3645,
+        0.0745
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "invoice_number",
+      "quote": "LPS26-641",
+      "page": 1,
+      "bbox": [
+        0.7644,
+        0.1272,
+        0.8484,
+        0.1391
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "invoice_date",
+      "quote": "27 Oct 2026",
+      "page": 1,
+      "bbox": [
+        0.7644,
+        0.1462,
+        0.8559,
+        0.1581
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "due_date",
+      "quote": "26 Nov 2026",
+      "page": 1,
+      "bbox": [
+        0.7644,
+        0.1652,
+        0.8596,
+        0.1771
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "currency",
+      "quote": "SGD",
+      "page": 1,
+      "bbox": [
+        0.7644,
+        0.2032,
+        0.8008,
+        0.2151
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "po_reference",
+      "quote": "PO-752519",
+      "page": 1,
+      "bbox": [
+        0.7644,
+        0.1842,
+        0.8503,
+        0.1961
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "subtotal",
+      "quote": "26,416.26",
+      "page": 1,
+      "bbox": [
+        0.782,
+        0.3339,
+        0.8567,
+        0.3457
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "tax",
+      "quote": "2,368.46",
+      "page": 1,
+      "bbox": [
+        0.7914,
+        0.3529,
+        0.8567,
+        0.3647
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "total",
+      "quote": "28,784.72",
+      "page": 1,
+      "bbox": [
+        0.782,
+        0.3719,
+        0.8567,
+        0.3837
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    }
+  ],
+  "findings": [
+    {
+      "code": "LINE_SUM_MISMATCH",
+      "severity": "block",
+      "message": "Line items sum to 26316.26 but subtotal is 26416.26.",
+      "field": "subtotal",
+      "overridable": false
+    }
+  ],
+  "route": "review",
+  "route_reasons": [
+    "LINE_SUM_MISMATCH: Line items sum to 26316.26 but subtotal is 26416.26."
+  ],
+  "vendor_id": "V004",
+  "duplicate": null,
+  "meta": {
+    "model_id": "gpt-6-luna",
+    "prompt_version": "extract-v1",
+    "prompt_hash": "943c60ee67849c97",
+    "latency_ms": 5534.92010012269,
+    "input_tokens": 2450,
+    "output_tokens": 772,
+    "retries": 0,
+    "cost_usd": "0.00041077",
+    "source": "replay",
+    "run_ref": "20261130T060412Z_dev_dev-rules-v2-clean",
+    "error": null,
+    "invalid_schema": false
+  },
+  "pipeline_latency_ms": 15.668499981984496,
+  "trace_id": null,
+  "pipeline_version": "pipeline-v2"
+}

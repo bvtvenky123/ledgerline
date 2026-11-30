@@ -1,0 +1,366 @@
+{
+  "document_sha256": "c9c3d1e2b7f05270ab5e1c0fa09069805f1c0c94217c12c24b62cb73e8f08f6b",
+  "media_type": "application/pdf",
+  "invoice": {
+    "vendor_name": "Tejo Freight Lda",
+    "invoice_number": "TF-28680",
+    "invoice_date": "2026-11-07",
+    "due_date": "2026-12-07",
+    "currency": "EUR",
+    "po_reference": "PO-767564",
+    "line_items": [
+      {
+        "description": "Last-mile delivery",
+        "quantity": "1",
+        "unit_price": "220.63",
+        "amount": "220.63"
+      },
+      {
+        "description": "Shrink wrap and labelling",
+        "quantity": "16",
+        "unit_price": "395.86",
+        "amount": "6333.76"
+      }
+    ],
+    "subtotal": "6554.39",
+    "tax": "1507.51",
+    "total": "8061.90",
+    "bank_iban": "PT50 0002 0123 1234 5678 9015 4",
+    "bank_account_name": "Tejo Freight Lda",
+    "bank_swift": "TEJOPTPLXXX"
+  },
+  "raw_extraction": {
+    "vendor_name": "Tejo Freight Lda",
+    "invoice_number": "TF-28680",
+    "invoice_date": "2026-11-07",
+    "due_date": "2026-12-07",
+    "currency": "EUR",
+    "po_reference": "PO-767564",
+    "line_items": [
+      {
+        "description": "Last-mile delivery",
+        "quantity": "1",
+        "unit_price": "220.63",
+        "amount": "220.63"
+      },
+      {
+        "description": "Shrink wrap and labelling",
+        "quantity": "16",
+        "unit_price": "395.86",
+        "amount": "6333.76"
+      }
+    ],
+    "subtotal": "6554.39",
+    "tax": "1507.51",
+    "total": "8061.90",
+    "bank_iban": "PT50 0002 0123 1234 5678 9015 4",
+    "bank_account_name": "Tejo Freight Lda",
+    "bank_swift": "TEJOPTPLXXX",
+    "evidence": [
+      {
+        "field": "vendor_name",
+        "quote": "Tejo Freight Lda",
+        "bbox": [
+          0.762,
+          0.058,
+          0.934,
+          0.076
+        ]
+      },
+      {
+        "field": "invoice_number",
+        "quote": "TF-28680",
+        "bbox": [
+          0.714,
+          0.127,
+          0.787,
+          0.14
+        ]
+      },
+      {
+        "field": "invoice_date",
+        "quote": "07/11/2026",
+        "bbox": [
+          0.714,
+          0.146,
+          0.797,
+          0.16
+        ]
+      },
+      {
+        "field": "due_date",
+        "quote": "07/12/2026",
+        "bbox": [
+          0.714,
+          0.164,
+          0.797,
+          0.179
+        ]
+      },
+      {
+        "field": "currency",
+        "quote": "EUR",
+        "bbox": [
+          0.714,
+          0.204,
+          0.75,
+          0.218
+        ]
+      },
+      {
+        "field": "po_reference",
+        "quote": "PO-767564",
+        "bbox": [
+          0.714,
+          0.184,
+          0.797,
+          0.198
+        ]
+      },
+      {
+        "field": "subtotal",
+        "quote": "6.554,39",
+        "bbox": [
+          0.839,
+          0.316,
+          0.907,
+          0.33
+        ]
+      },
+      {
+        "field": "tax",
+        "quote": "1.507,51",
+        "bbox": [
+          0.839,
+          0.336,
+          0.907,
+          0.35
+        ]
+      },
+      {
+        "field": "total",
+        "quote": "8.061,90",
+        "bbox": [
+          0.839,
+          0.355,
+          0.907,
+          0.369
+        ]
+      },
+      {
+        "field": "bank_account_name",
+        "quote": "Tejo Freight Lda",
+        "bbox": [
+          0.218,
+          0.41,
+          0.328,
+          0.424
+        ]
+      },
+      {
+        "field": "bank_iban",
+        "quote": "PT50 0002 0123 1234 5678 9015 4",
+        "bbox": [
+          0.218,
+          0.425,
+          0.458,
+          0.439
+        ]
+      },
+      {
+        "field": "bank_swift",
+        "quote": "TEJOPTPLXXX",
+        "bbox": [
+          0.218,
+          0.441,
+          0.326,
+          0.455
+        ]
+      }
+    ],
+    "confidence": 0.98,
+    "suspicious_content": []
+  },
+  "evidence": [
+    {
+      "field": "vendor_name",
+      "quote": "Tejo Freight Lda",
+      "page": 1,
+      "bbox": [
+        0.7629,
+        0.059,
+        0.9328,
+        0.0745
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "invoice_number",
+      "quote": "TF-28680",
+      "page": 1,
+      "bbox": [
+        0.714,
+        0.1272,
+        0.7868,
+        0.1391
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "invoice_date",
+      "quote": "07/11/2026",
+      "page": 1,
+      "bbox": [
+        0.714,
+        0.1462,
+        0.798,
+        0.1581
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "due_date",
+      "quote": "07/12/2026",
+      "page": 1,
+      "bbox": [
+        0.714,
+        0.1652,
+        0.798,
+        0.1771
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "currency",
+      "quote": "EUR",
+      "page": 1,
+      "bbox": [
+        0.714,
+        0.2032,
+        0.7494,
+        0.2151
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "po_reference",
+      "quote": "PO-767564",
+      "page": 1,
+      "bbox": [
+        0.714,
+        0.1842,
+        0.7999,
+        0.1961
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "subtotal",
+      "quote": "6.554,39",
+      "page": 1,
+      "bbox": [
+        0.8418,
+        0.3172,
+        0.9071,
+        0.3291
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "tax",
+      "quote": "1.507,51",
+      "page": 1,
+      "bbox": [
+        0.8418,
+        0.3362,
+        0.9071,
+        0.3481
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "total",
+      "quote": "8.061,90",
+      "page": 1,
+      "bbox": [
+        0.8418,
+        0.3552,
+        0.9071,
+        0.3671
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "bank_iban",
+      "quote": "PT50 0002 0123 1234 5678 9015 4",
+      "page": 1,
+      "bbox": [
+        0.2184,
+        0.4239,
+        0.4563,
+        0.4346
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "bank_account_name",
+      "quote": "Tejo Freight Lda",
+      "page": 1,
+      "bbox": [
+        0.7629,
+        0.059,
+        0.9328,
+        0.0745
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    },
+    {
+      "field": "bank_swift",
+      "quote": "TEJOPTPLXXX",
+      "page": 1,
+      "bbox": [
+        0.2184,
+        0.4393,
+        0.3251,
+        0.45
+      ],
+      "status": "verified",
+      "method": "pdf_text_layer"
+    }
+  ],
+  "findings": [],
+  "route": "auto_post",
+  "route_reasons": [
+    "All deterministic checks passed and required evidence verified."
+  ],
+  "vendor_id": "V002",
+  "duplicate": null,
+  "meta": {
+    "model_id": "gpt-6-luna",
+    "prompt_version": "extract-v1",
+    "prompt_hash": "943c60ee67849c97",
+    "latency_ms": 7031.45939996466,
+    "input_tokens": 2479,
+    "output_tokens": 961,
+    "retries": 0,
+    "cost_usd": "0.00050556",
+    "source": "replay",
+    "run_ref": "20261130T060412Z_dev_dev-rules-v2-clean",
+    "error": null,
+    "invalid_schema": false
+  },
+  "pipeline_latency_ms": 18.17520009353757,
+  "trace_id": null,
+  "pipeline_version": "pipeline-v2"
+}
