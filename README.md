@@ -1,0 +1,151 @@
+# Ledgerline
+
+**On 30 synthetic development invoices, a bounded extraction-and-validation pipeline (one gpt-6-luna call per
+document) scored 99.4% field F1 with 0 wrong auto-posts, auto-posting 15/30 and sending the rest to human review.
+The 20-case held-out evaluation is pending.** Simulated accounts-payable engagement; synthetic data, small samples.
+
+- **Live demo (replay only):** PENDING: Render URL to be added once deployment is verified
+- **3-minute walkthrough video:** PENDING
+- Detailed results: [docs/evaluation-results.md](docs/evaluation-results.md) · Engagement pack:
+  [engagement/](engagement/) · Runbook: [docs/runbook.md](docs/runbook.md)
+
+> **What the public demo is.** It **replays recorded model outputs** from a real development run
+> (`20261130T060412Z_dev_dev-rules-v2-clean`) and recomputes every check with the current code. It makes no
+> model calls, holds no API keys, and its ERP posting is **simulated**: no payments or real integrations exist.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Upload or seeded invoice<br/>PDF / PNG / JPEG] --> F[File checks<br/>type sniffing, size,<br/>pages, dimensions]
+  F --> X{Model output}
+  X -->|live, local only| M[One structured-extraction call<br/>gpt-6-luna, Pydantic schema]
+  X -->|public demo| R[Recorded output<br/>from a saved real run]
+  M --> E[Evidence check<br/>PDF: quote located in text layer<br/>image: unverified]
+  R --> E
+  E --> V[Deterministic controls<br/>fields, dates, arithmetic, vendor, PO,<br/>duplicates, bank vs master,<br/>bank vs PDF text, injected text]
+  V --> RT{Route}
+  RT -->|all checks pass + verified evidence| P[Simulated ERP posting<br/>idempotent]
+  RT -->|review / duplicate / error| H[Human review<br/>corrections revalidated]
+  RT -->|bank change| B[Bank hold<br/>not releasable]
+  H -->|approve, no blocking findings| P
+  M -. traces, tokens, scores .-> L[(Langfuse)]
+  V --> DB[(SQLite: documents, findings,<br/>corrections, actions, postings)]
+```
+
+- **Runs on Render today:** one Docker service (FastAPI plus a statically exported Next.js UI) and SQLite on
+  ephemeral disk. The public deployment is replay only.
+- **Not built:** a production AWS design is only a proposal ([ADR 0005](docs/adr/0005-render-demo-vs-aws-production.md)).
+- **Live extraction and Langfuse tracing** run locally with keys. The evaluation harness (`evals/`) is separate
+  from the app and is not in the Docker image.
+
+## Evaluation results
+
+| Development set (30 cases, labels v1.1) | Baseline<br>extract-v1 / rules-v1 | Prompt experiment<br>extract-v2 | Control change<br>rules-v2 |
+|---|---|---|---|
+| Field F1 / field error rate | 99.4% / 0.6% | 99.4% / 0.6% | 99.4% / 0.6% |
+| Routing accuracy | 28/30 (93.3%) | 28/30 (93.3%) | 29/30 (96.7%)* |
+| Auto-posted (straight-through) | 15/30 | 15/30 | 15/30 |
+| Wrong auto-posts | 0 | 0 | 0 |
+| False bank holds | 2 | 2 | 1 |
+| Seeded duplicates caught | 1 of 1 | 1 of 1 | 1 of 1 |
+| Processing failures | 0 | 0 | 0 |
+
+\* **Not attributable to rules-v2.** The new rule did not fire in that run; the difference is model run-to-run
+variation. The prompt experiment showed **no demonstrated net improvement** (one case fixed, one regressed), so
+`extract-v1` is kept.
+
+| Pending | Status |
+|---|---|
+| Held-out set (20 cases) | **PENDING**: labels await human review; one run of the frozen version (`eval-freeze-1`) afterwards |
+| LLM judge (grounding, completeness) | Run on 30 outputs; **UNCALIBRATED** until human ratings are compared |
+
+The full comparisons, per-slice results, scoring rules and the course pilot targets (with which of them this demo
+can and cannot measure) are in [docs/evaluation-results.md](docs/evaluation-results.md).
+
+## Key decisions
+
+| Decision | ADR |
+|---|---|
+| A bounded pipeline with one extraction call, not an agent loop | [0001](docs/adr/0001-bounded-pipeline-not-agent.md) |
+| Vision model input; no separate OCR; image evidence stays "unverified" | [0002](docs/adr/0002-vision-model-not-separate-ocr.md) |
+| Code decides routing; verified evidence gates auto-posting | [0003](docs/adr/0003-routing-and-evidence.md) |
+| Idempotent, transactional, clearly simulated ERP posting | [0004](docs/adr/0004-idempotent-simulated-posting.md) |
+| Render replay demo now, AWS production design deferred | [0005](docs/adr/0005-render-demo-vs-aws-production.md) |
+| Bank identifiers checked against the PDF's own text (rules-v2) | [0006](docs/adr/0006-bank-identifiers-checked-against-pdf-text.md) |
+
+## Cost and latency
+
+Measured on 30 development documents with actual token usage × pricing snapshot (gpt-6-luna: $0.10 input / $0.50
+output per 1M tokens).
+
+| | Final development run |
+|---|---|
+| Model latency p50 / p95 | 6.7 s / 8.3 s |
+| End-to-end pipeline p50 / p95 | 6.8 s / 8.4 s |
+| Tokens per document (mean) | ~2,440 input / ~920 output |
+| Application cost | $0.0148 for 30 docs ≈ **$0.49 per 1,000 documents** ($0.61 in the baseline run) |
+| LLM judge (separate) | $0.0087 for 30 judgements |
+| Total live spend for the whole project | $0.087 of a $2.00 ceiling, including a crashed run ($0.018) and one kept $0.0025 reservation |
+
+Human handling time is timed separately in the review UI. **No timed human review sessions have been recorded, so
+the "<60 s per exception" pilot target is unmeasured.**
+
+## Known failures and limitations
+
+- **Synthetic data, small samples:**
+  - 30 development cases, a pending 20-case held-out set, and only **1 seeded duplicate** in development.
+  - Nothing here shows production accuracy or a <1% field error rate.
+- **Human review:**
+  - Labels were reviewed by **one non-specialist reviewer, with ChatGPT assistance on some checks**.
+  - The reviewer had already seen model results for the five sample cases.
+- **SWIFT misreads on images remain unresolved.** H08 is wrong in every run; H04 and D01 are wrong in some runs.
+  They cause false bank holds: safe, but extra work.
+- **Bank checks against source text (rules-v2):**
+  - They need a PDF text layer, and cover IBAN and SWIFT/BIC only.
+  - They were tested on the generator's label style plus a few other phrasings; they do not cover every layout.
+  - Images have **no bank verification**: a reviewer can approve an image with empty bank fields.
+- **Crashed run:** one development run crashed after its 30 calls ($0.018), due to PDFium thread-safety. It has
+  been fixed, the run is kept, and it is excluded from comparisons.
+- **Thresholds and confidence** are heuristics, not statistically calibrated.
+- **Demo hosting:**
+  - SQLite on Render's free plan is ephemeral, so state resets on restart and the service sleeps when idle.
+  - Anyone can use the demo's reset and review actions. They only change disposable demo state, never evaluation
+    records.
+- **Pilot targets:** 50% straight-through on this exception-heavy set is below the 70% course target. Exception
+  handling time is unmeasured.
+
+## Quickstart (tested on Windows 11, Python 3.13)
+
+Live model calls are not needed for any of these. Each step is labelled by what it actually does.
+
+```powershell
+git clone https://github.com/bvtvenky123/ledgerline; cd ledgerline
+python -m venv .venv; .\.venv\Scripts\python -m pip install -r requirements-dev.txt
+
+# 1. One command, five samples end to end (REPLAY of recorded model outputs; no key, no cost)
+.\.venv\Scripts\python scripts\run_samples.py
+#    -> examples\sample5\replay\*.json (schema-validated PipelineResult) + SUMMARY.md
+
+# 2. Tests (MOCKED model; they test controls and plumbing, not model accuracy)
+.\.venv\Scripts\python -m pytest -q
+
+# 3. Check the recorded dataset and label hashes
+.\.venv\Scripts\python scripts\verify_hashes.py
+
+# 4. Run the app locally in replay mode (needs Node.js LTS for the first UI build)
+powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1   # -> http://localhost:8000
+```
+
+- **Outputs:** committed outputs from step 1 are in [examples/sample5/replay/](examples/sample5/replay/). The live
+  five-sample run's raw outputs are in
+  [evals/runs/20261130T035721Z_sample5_sample5-v1.1-coldstart-fix/](evals/runs/20261130T035721Z_sample5_sample5-v1.1-coldstart-fix/).
+- **Live mode** (real OpenAI calls, your own key):
+  1. Copy `.env.example` to `.env`.
+  2. Set `OPENAI_API_KEY` and `LIVE_CALLS_ENABLED=true`. Optionally set the Langfuse keys.
+  3. Run `python scripts\run_samples.py --live`, or `python -m evals.run run --set sample5 --live --yes`.
+     Spend is capped by the budget ledger (`BUDGET_CEILING_USD`).
+- **Docker:** `docker compose up --build` is provided. It was not tested locally because Docker isn't installed on
+  the author's machine. The Render build is its test.
+
+Evaluation commands (development, held-out, judge, compare) are in the [runbook](docs/runbook.md).

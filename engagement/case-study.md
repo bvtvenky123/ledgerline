@@ -1,0 +1,27 @@
+# Case study: Ledgerline (one page)
+
+**Context.** A simulated forward-deployed engagement for a fictional logistics company's accounts-payable team,
+on synthetic data.
+
+**Approach.**
+- Scoped to one bounded pipeline instead of an agent: one extraction call, then deterministic controls.
+- Built an evaluation harness before tuning.
+- Had generated labels reviewed blind by a human before trusting any score.
+
+**What happened.**
+- Baseline on 30 development invoices: 99.4% field F1, 0 wrong auto-posts, 2 false bank holds caused by SWIFT
+  misreads on images.
+- A targeted prompt change fixed one case and broke another. That is no net improvement, so it was not adopted.
+- A mocked test exposed a real control gap: a changed bank account auto-posted if the model omitted the bank
+  fields. A versioned rule now checks PDF text independently.
+  - It did not fire in the rerun, so the small score change was attributed to model variation, not to the fix.
+- Two concurrency bugs (a telemetry race and PDFium thread-safety) were found from run artifacts, reproduced and
+  fixed with regression tests.
+
+**Lessons.**
+- Single reruns of a non-deterministic model can look like improvements.
+- Controls should not depend on the model reporting a risk.
+- Honest "no improvement" results are worth keeping.
+
+**Next.** Held-out evaluation (pending human-reviewed labels); judge calibration against human ratings; a shadow
+pilot on real invoices.

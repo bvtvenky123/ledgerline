@@ -1,0 +1,211 @@
+# Evaluation results
+
+Simulated engagement with **synthetic** invoices. Sample sizes are small: 5 sample cases, 30 development cases,
+20 held-out cases. These numbers describe this dataset and these runs. They are not evidence of production
+accuracy, and 30 cases cannot show a field error rate below 1%.
+
+Every run folder under [`evals/runs/`](../evals/runs/) holds the predictions, failures, metrics, prompt text and
+a manifest with the model ID, prompt hash, rules version, dataset hash, label hash, code version and config.
+Comparison reports are saved next to them as `compare_<A>__<B>.md`, each with a hand-written interpretation note.
+
+## Status at a glance
+
+| Item | Status |
+|---|---|
+| Development labels | v1.1, 30/30 human-reviewed (one reviewer, see [Review and provenance](#review-and-provenance)) |
+| Frozen evaluation version | tag `eval-freeze-1`: `extract-v1` + `rules-v2` + PDFium lock, app code hash `a5d92cdc3e5a0ce5` |
+| Held-out evaluation (20 cases) | **PENDING**: held-out labels await human review; not run |
+| LLM judge | Run on 30 development outputs: **UNCALIBRATED**. Scores are withheld until the human ratings are in |
+| Live model spend so far | $0.087 of a $2.00 ceiling (ledger, includes the crashed run and one kept reservation) |
+
+## Dataset
+
+- 50 cases generated deterministically (seed 20261129, ReportLab and Pillow). No API spend was used to create them.
+- Slices: 20 happy-path, 10 ambiguous, 10 edge, 5 adversarial, 5 difficult (low-contrast or noisy scans).
+- Split: 30 development (12 happy, 6 ambiguous, 6 edge, 3 adversarial, 3 difficult) and 20 held-out, stratified by
+  slice, with related variants kept together.
+- Formats: born-digital PDFs plus PNG/JPEG images. Each case has isolated reference fixtures (vendor master, POs,
+  prior invoices).
+- **Duplicates:** there is only **one seeded duplicate (X03) in the development set**, so duplicate recall is
+  reported as a count (1/1), never as a meaningful rate.
+- `python scripts/verify_hashes.py` reproduces the dataset hash and every label hash from a clean checkout.
+  - Legacy issue: `labels_v1.jsonl` was hashed with Windows CRLF line endings when generated (`17e92a3b…`). Git
+    stores it with LF (`6eaf5ab9…`).
+  - The script checks both forms. The historical value has not been rewritten.
+
+## Scoring rules (deterministic)
+
+- **Fields** (12 scored, defined in [`evals/scoring.py`](../evals/scoring.py)) are normalised before comparison:
+  - strings are casefolded with whitespace collapsed;
+  - PO, IBAN and SWIFT compare uppercase alphanumerics only;
+  - invoice numbers ignore case and whitespace but keep punctuation;
+  - money matches within 0.01, dates by ISO equality, currency by uppercase ISO code.
+- **Field outcomes:**
+  - TP: the value matches.
+  - WRONG: both sides have a value but they differ (counts as 1 FP and 1 FN).
+  - MISS: the label has a value but the prediction is null (1 FN).
+  - EXTRA: the prediction has a value where the label is null, i.e. an invented value (1 FP).
+  - Field error rate = (WRONG + MISS + EXTRA) / (TP + WRONG + MISS + EXTRA).
+  - A failed record counts every expected field as MISS.
+- **Routing accuracy:** the predicted route (auto_post / review / hold_bank / duplicate / error) equals the
+  labelled route.
+- **STP (straight-through rate):** the share of documents auto-posted. "Field error among auto-posted" is
+  computed only over auto-posted documents and shown as N/A when none are posted.
+- **Duplicates:** precision and recall on seeded duplicates. N/A when none are seeded.
+- **Failures:** every attempted case is included. Processing failures and invalid schemas are counted, never
+  dropped.
+- **Cost:** actual token usage × a documented pricing snapshot (gpt-6-luna $0.10 in / $0.50 out per 1M tokens).
+  It shows "unknown" if usage is missing. Application cost and LLM-judge cost are reported separately.
+
+## Development results (30 cases, labels v1.1)
+
+| Metric | Baseline<br>extract-v1 / rules-v1 | Prompt experiment<br>extract-v2 / rules-v1 | Control change<br>extract-v1 / rules-v2 |
+|---|---|---|---|
+| Run | `20261130T051145Z_dev_dev-baseline-v1` | `20261130T052016Z_dev_dev-prompt-v2` | `20261130T060412Z_dev_dev-rules-v2-clean` |
+| Processing failures / invalid schema | 0 / 0 | 0 / 0 | 0 / 0 |
+| Field F1 | 99.4% | 99.4% | 99.4% |
+| Field error rate | 0.6% (2 wrong fields) | 0.6% (2) | 0.6% (2) |
+| Routing accuracy | 93.3% (28/30) | 93.3% (28/30) | 96.7% (29/30) |
+| Straight-through (auto-posted) | 50% (15/30) | 50% (15/30) | 50% (15/30) |
+| Wrong auto-posts | 0 | 0 | 0 |
+| Field error among auto-posted | 0% | 0% | 0% |
+| False bank holds | 2 (H08, D01) | 2 (H08, H04) | 1 (H08) |
+| Duplicates caught | 1 of 1 seeded | 1 of 1 | 1 of 1 |
+| Required-field evidence verified | 119/149 (79.9%) | 119/149 | 119/149 |
+| Model latency p50 / p95 | 6.3 s / 7.7 s | 5.9 s / 7.9 s | 6.7 s / 8.3 s |
+| End-to-end latency p50 / p95 | 6.3 s / 7.7 s | 5.9 s / 7.9 s | 6.8 s / 8.4 s |
+| Actual API cost (30 docs) | $0.0184 | $0.0185 | $0.0148 |
+| Cost per 1,000 docs | $0.61 | $0.62 | $0.49 |
+| Langfuse traces verified | 30/30 | 30/30 | 30/30 |
+
+All evidence is verified on PDFs. Image evidence is model-estimated and labelled **unverified**, so images never
+auto-post. That is why evidence coverage is below 100%.
+
+### 1. Baseline: extract-v1 / rules-v1
+
+- Two failures, both from the same bucket: **SWIFT misread on image documents**, which caused a false bank hold
+  (`route review → hold_bank`).
+  - H08: `FJCUNOKXXX`, with a K dropped.
+  - D01: `TEJ0PTPL XXX`, with O read as 0.
+- A false hold is the safe direction (a person checks it), but it adds review work.
+
+### 2. Prompt experiment: extract-v2, no demonstrated net improvement
+
+- **One change:** one added instruction to transcribe bank identifiers character by character and never
+  reconstruct them from reference data. Everything else was unchanged.
+- **Result:** D01 was fixed, H04 regressed (`LUMNSGSXXX`, a G dropped), and H08 was still wrong. The net change
+  was zero.
+- With a non-deterministic model, one fix and one regression in a single run show nothing.
+- **Decision:** keep extract-v1. extract-v2 is preserved in [`app/extract.py`](../app/extract.py) as an
+  experiment.
+
+### 3. Control change: rules-v2, supported by mocked regression tests
+
+- **The gap.** A mocked test showed that in rules-v1 the bank-change control ran only when the model returned an
+  IBAN or SWIFT. So a changed-bank invoice (X02) **auto-posted** if the model omitted both.
+- **What rules-v2 does** ([ADR 0006](adr/0006-bank-identifiers-checked-against-pdf-text.md)):
+  - For PDFs with a text layer, code reads the bank identifiers independently of the model.
+  - A printed identifier that the extraction leaves out produces `BANK_DETAILS_MISSING` (a non-overridable
+    block). This applies to partial omissions too.
+  - An extracted identifier that differs from the printed one produces `BANK_TEXT_MISMATCH`.
+- **Evidence:** 19 mocked control tests in
+  [`tests/test_bank_details_rule.py`](../tests/test_bank_details_rule.py). These test the control logic with
+  scripted model outputs; **they say nothing about model accuracy**.
+- **The development run did not exercise the rule.** In that run neither new finding fired; the model did not omit
+  or misread any printed identifier on a PDF.
+- **Do not attribute the routing change from 93.3% to 96.7% to rules-v2.** Every difference is run-to-run model
+  variation:
+  - D01: SWIFT read correctly this time, so it went to review. Improved by variation.
+  - D02 (low-contrast image): the PO was read as `PO-785389` instead of `PO-758389`. That is a new field error,
+    but the route was still correct because `PO_UNKNOWN` caught it.
+  - H08: still `FJCUNOKXXX`; a false bank hold in every development run.
+  - H04: correct in this run, wrong in the prompt-v2 run and in the first sample run.
+- The lower cost ($0.0148 vs $0.0184) is also variation (fewer reasoning tokens), not an effect of the change.
+
+### Per-slice, final development run (`dev-rules-v2-clean`)
+
+| Slice | n | Field F1 | Field error | Routing | Auto-posted |
+|---|---|---|---|---|---|
+| Happy path | 12 | 99.2% | 0.8% | 11/12 | 8/12 |
+| Ambiguous | 6 | 100% | 0% | 6/6 | 6/6 |
+| Edge | 6 | 100% | 0% | 6/6 | 0/6 |
+| Adversarial | 3 | 100% | 0% | 3/3 | 0/3 |
+| Difficult | 3 | 97.0% | 3.0% | 3/3 | 1/3 |
+
+## Five-sample runs (labels v1, before review)
+
+| Run | Routing | Notes |
+|---|---|---|
+| `20261130T034742Z_sample5_sample5-baseline-v1` | 3/5 | H02 processing failure (cold-start race, no model call); H04 SWIFT misread → false hold. Cost for the failed call unknown, kept as a $0.0025 reservation. Local paths redacted (see its `REDACTIONS.md`). |
+| `20261130T035721Z_sample5_sample5-v1.1-coldstart-fix` | 5/5 | After the telemetry cold-start fix. H04 passed on rerun; the extraction issue remains open. |
+
+The Langfuse initialisation race was reproduced (7/7) and fixed. A suspected httpx import race was not
+reproduced independently; the fix removes that window either way.
+
+## Crashed and aborted runs (kept, excluded from comparisons)
+
+| Run | What happened | Cost |
+|---|---|---|
+| `20261130T055930Z_dev_dev-rules-v2_ABORTED` | Exited before any model call (exit 116) | $0 |
+| `20261130T060000Z_dev_dev-rules-v2` | All 30 calls completed, then the process crashed at exit with heap corruption (`0xC0000374`) | $0.0184 |
+
+- **Cause:** PDFium (pypdfium2) is not thread-safe.
+- **Confirmed:** a stress probe crashed 3/3 times on the old code and passed 3/3 with a process-wide lock. A
+  regression test is in `tests/test_pdf_thread_safety.py`.
+- **Earlier runs** used the same concurrent rendering and exited cleanly, so there is no evidence they were
+  affected, but it cannot be ruled out.
+
+## Held-out evaluation (20 cases)
+
+**PENDING.**
+- **What the run will use:** the frozen version (`eval-freeze-1`), once, against human-reviewed held-out labels.
+- **How it is reported:** as-is, with no tuning against it.
+- **Safeguards:** the run refuses to start if the app code or prompt hash differs from the freeze, or if held-out
+  labels are not reviewed and frozen.
+
+## LLM judge (rubric judge-v1)
+
+- **What it scores:** a separate call that rates each explanation for **grounding** (is every claim supported by
+  the document?) and **completeness** (are all routing-relevant issues mentioned?), 1–5 each. Judged content is
+  treated as untrusted.
+- **The run:** 30 development outputs, 0 failures, $0.0087 judge cost (separate from application cost).
+- **Status: UNCALIBRATED.**
+  - The scores stay unpublished until one human rater has scored the same 30 outputs blind.
+  - Agreement will then be reported as exact and within-1 counts, mean absolute difference, weighted kappa, and
+    every disagreement.
+  - Producing scores does not make the judge reliable.
+
+## Course pilot targets: what this demo can and cannot show
+
+| Target (course pilot, not achieved results) | What was measured | Status |
+|---|---|---|
+| ≥70% straight-through with <1% field error | 50% STP on development (15/30); 0 field errors among auto-posted | Not met on this dataset, which is deliberately exception-heavy; the error part cannot be established at n=30 |
+| Every posted field traceable to evidence and model version | Auto-post requires verified PDF evidence for required fields; each result records model ID and prompt hash | Shown in the demo; not audited externally |
+| Catch 95% of seeded duplicates | 1 of 1 seeded development duplicate caught | Unmeasurable at this sample size |
+| Exception handling < 60 s per document | Human handling time is timed in the review UI, separately from model latency | **Unmeasured**: no timed human review sessions recorded |
+
+## Review and provenance
+
+- **Labels.** Generated labels were reviewed blind (no model predictions shown) by **one non-specialist
+  reviewer**, who used ChatGPT assistance for some checks.
+  - All 30 development cases were accepted.
+  - One rationale wording change: X03 "already-paid" became "previously recorded".
+  - See `evals/golden/LABELS_FROZEN_v1.1.json` and `label_changes_v1.1.jsonl`.
+- **Prior exposure.** The reviewer had seen model results for the five sample cases (H02, H04, X01, X02, E03)
+  before reviewing them.
+- **Freeze.** Labels are versioned and never edited in place. The freeze record is
+  [`evals/FROZEN_DEV_CHOICES.json`](../evals/FROZEN_DEV_CHOICES.json).
+
+## Known failures and open issues
+
+- SWIFT/BIC misreads on image documents (H08 in every run; H04 and D01 intermittently). These cause false bank
+  holds: safe, but extra review.
+- An occasional digit transposition on low-contrast images (D02 PO). It was caught by the PO check here.
+- Limits of the source-text bank check (rules-v2):
+  - PDF text layer only; tested on the generator's label style plus a few other phrasings;
+  - IBAN and SWIFT/BIC only;
+  - layouts are not exhaustively covered.
+- No bank verification for images. A reviewer can approve an image invoice with empty bank fields, because there
+  is no source text to check against.
+- Model confidence is an uncalibrated heuristic, and the thresholds are conservative defaults, not statistically
+  calibrated.
