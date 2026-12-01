@@ -8,7 +8,8 @@ automatic simulated posting, human review or a hold.
 
 **Jump to:** [Live demo](https://ledgerline-hc1f.onrender.com) · [Failure buckets](#failure-buckets) ·
 [V1 → V2 evidence](#one-targeted-change-independently-verify-printed-bank-identifiers) ·
-[Evaluation results](#evaluation-results-by-stage) · [Architecture](#architecture)
+[Evaluation results](#evaluation-results-by-stage) · [LLM judge](#llm-as-judge-and-human-calibration) ·
+[Architecture](#architecture)
 
 Observed demo results only:
 - a small synthetic dataset (30 development and 20 held-out invoices);
@@ -186,11 +187,46 @@ these development runs.
 - A PDFium thread-safety crash that ended one development run after its 30 calls, **costing $0.0184** (fixed
   `47095c2`). The run is kept and excluded from comparisons.
 
-**LLM judge:**
-- Compared with **ChatGPT-assisted** ratings from one non-specialist on 30 development outputs: exact agreement
-  28/30 (grounding) and 27/30 (completeness).
-- 4 of the 5 disagreements were judge errors, so it is **not reliable without human review**
-  ([calibration note](evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/JUDGE_V2_CALIBRATION.md)).
+### LLM-as-judge and human calibration
+
+**What the judge does.**
+- A separate evaluation call (gpt-6-luna, rubric **judge-v2**) scores how well each pipeline explanation of the
+  30 development outputs is supported.
+- It receives:
+  - the explanation (route, reasons, findings, fields, evidence quotes);
+  - the document (text layer and page image);
+  - that case's reference data (vendor master, purchase orders, prior invoices);
+  - a summary of the control policy.
+- It runs offline on saved outputs. **It does not make or change posting decisions;** routing is decided by the
+  deterministic controls.
+
+**Rubric, each dimension scored 1–5:**
+- **grounding:** is every claim supported by the document and the reference data?
+- **completeness:** is every routing-relevant issue mentioned?
+
+**Comparison with human ratings.** One non-specialist rated the same 30 outputs, blind to the judge's scores,
+**with ChatGPT assistance**. These are AI-assisted ratings, not independent expert calibration.
+
+| 30 development outputs | Grounding | Completeness |
+|---|---|---|
+| Exact agreement | 28/30 | 27/30 |
+| Within 1 point | 29/30 | 27/30 |
+
+**Judge errors:** 4 of the 5 disagreements.
+- Arithmetic errors that don't exist (H04, H08).
+- A score that contradicts its own reasoning (A01).
+- A misread route priority (E05 grounding).
+
+**Reviewer limitations:**
+- Most outputs scored 5 from both, so agreement is high partly by default.
+- The assisted review also missed that X02's "injection" flag was ordinary bank-change wording; ratings were left
+  as submitted.
+- An earlier judge-v1 is superseded because it lacked reference data.
+
+**Conclusion:** the judge is **not reliable without human review**, and it was not tuned or rerun after the
+ratings. Details: [calibration report](evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/JUDGE_V2_CALIBRATION.md) ·
+[agreement data](evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/judge_judge-v2_agreement.json) ·
+[submitted ratings](evals/review/ledgerline_judge_calibration_judge-v2_submitted.csv).
 
 ## Key decisions
 
