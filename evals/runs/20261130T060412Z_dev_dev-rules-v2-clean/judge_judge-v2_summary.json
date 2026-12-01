@@ -1,0 +1,12 @@
+{
+  "rubric": "judge-v2",
+  "model": "gpt-6-luna",
+  "n": 30,
+  "failures": 0,
+  "grounding_mean": 4.766666666666667,
+  "completeness_mean": 4.666666666666667,
+  "judge_cost_usd": "0.0106431",
+  "calibration": "UNCALIBRATED (no human ratings yet)",
+  "prompt_file": "judge_judge-v2_prompt.txt",
+  "inputs": "explanation, reference data (vendor master, purchase orders, prior invoices, as_of), policy, document text layer, page image"
+}

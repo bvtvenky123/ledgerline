@@ -1,0 +1,11 @@
+{
+  "rubric": "judge-v1",
+  "model": "gpt-6-luna",
+  "n": 30,
+  "failures": 0,
+  "grounding_mean": 3.2,
+  "completeness_mean": 4.4,
+  "judge_cost_usd": "0.0086659",
+  "calibration": "UNCALIBRATED (no human ratings yet)",
+  "prompt_file": "judge_judge-v1_prompt.txt"
+}

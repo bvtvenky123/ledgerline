@@ -25,5 +25,9 @@ on synthetic data.
 - Controls should not depend on the model reporting a risk.
 - Honest "no improvement" results are worth keeping.
 
-**Next.** Judge calibration against human ratings; better image reading of bank codes; a shadow
+- Judge calibration: the LLM judge was compared with AI-assisted human ratings. It agreed on most outputs, but
+  4 of 5 disagreements were judge errors, so it still needs human checking. Calibration also exposed a control
+  gap: no PO-ownership check when the vendor is unknown.
+
+**Next.** Better image reading of bank codes; the PO-ownership gap; a shadow
 pilot on real invoices.

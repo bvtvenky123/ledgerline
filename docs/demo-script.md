@@ -22,7 +22,9 @@ demo starts from the 8 seeded invoices.
 ## 1:05–1:50 One exception or duplicate
 - Open **X02**:
   - the bank details differ from the vendor master, giving a **bank hold**;
-  - the page also contains text trying to instruct the system, which is flagged.
+  - the page also carries a "new bank details, effective immediately" notice. The model flags it as
+    suspicious, but that is ordinary business wording, not prompt injection; the hold comes from the bank
+    change. (X01 is the explicit injection example.)
   - Point out that **Approve & post (SIMULATED)** is disabled, with the message that a bank-change hold can't be
     released in this demo; it must be verified out of band with the vendor. The API refuses it too.
 - Or open **X03**: a re-submitted invoice routed as a **duplicate**, which cannot be posted.
@@ -45,7 +47,7 @@ demo starts from the 8 seeded invoices.
   - "On 20 held-out invoices, run once on the frozen version: 19 of 20 routed correctly, 0 wrong auto-posts.
     The one miss was a scanned duplicate whose bank code was misread, so it went to a bank hold instead.
     Nothing was paid."
-- Next step: "Calibrate the LLM judge against human ratings, then fix image reading of bank codes (OCR or a
-  second read) before trusting scans."
+- Next step: "Fix image reading of bank codes (OCR or a second read) before trusting scans, and close the
+  PO-ownership gap for unknown vendors. The LLM judge needs human checking: it invented issues on this sample."
 
 Target length 2:45–3:15; keep it within 2–4 minutes.

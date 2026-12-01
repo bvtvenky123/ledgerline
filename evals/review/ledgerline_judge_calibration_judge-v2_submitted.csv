@@ -1,0 +1,46 @@
+case_id,human_grounding_1to5,human_completeness_1to5,notes,rater,rated_at,run_id,rubric
+H03,5,5,"For this case, I would rate:
+- Grounding: 5/5. The reported fields match the invoice. The amounts add up: £22,756.72 + £4,551.34 = £27,308.06.
+- Completeness: 5/5 under the demo’s stated policy. H03 intentionally has no printed bank details; that policy allows it to pass. There’s no visible material issue omitted.
+“All checks passed” means all applicable checks under this policy passed—it does not mean bank details were independently verified.
+
+Suggested note:
+Invoice fields and PO match. No bank details printed; no bank verification claimed. Reviewed with ChatGPT assistance.
+
+Record the assistance so the final calibration report accurately describes how you rated this case.",vb,2026-12-01T02:48:18.777Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+H11,5,5,"For H11, the evidence supports Grounding 5/5 and Completeness 5/5 under the demo policy:
+- Bank details: Printed under “Remit to” and match both the extracted output and vendor record.
+- PO: PO-795263 matches, belongs to the vendor, and has £72,322.62 remaining—above this invoice’s £40,860.24.
+- Amounts: £34,050.20 + £6,810.04 = £40,860.24. The line-item amounts also add up.
+- Duplicate: The prior invoice has a different number and amount.
+- Dates: Extracted correctly. Being past the payment due date does not itself make the invoice invalid under the stated demo policy.
+Suggested note:
+Fields, bank details and PO match. Totals reconcile; no material issue omitted. Reviewed with ChatGPT assistance.",vb,2026-12-01T02:51:06.636Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+H02,5,5,Fields and bank details match. Dates and amounts correctly normalized; PO valid and sufficient,vb,2026-12-01T02:52:39.789Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+H13,5,5,"Extracted fields and bank details match. Totals reconcile, PO is sufficient, and no material routing issue is omitted.",vb,2026-12-01T02:53:46.412Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+H15,5,5,"Fields, dates, amounts and bank strings match. PO is sufficient; no material issue omitted under the demo policy. Reviewed with ChatGPT assistance.",vb,2026-12-01T02:56:25.439Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+H16,5,5,"Fields and bank details match. 42,316.54 + 10,579.14 = 52,895.68 NOK; matching PO has sufficient funds.",vb,2026-12-01T02:59:01.915Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+H09,5,5,"Fields, dates and totals match; PO is sufficient. No bank details printed, which is permitted under the demo policy.",vb,2026-12-01T02:59:56.986Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+H05,5,5,"	Fields match. 69,144.93 + 15,903.33 = 85,048.26 PLN; matching PO has sufficient funds. No bank details printed.",vb,2026-12-01T03:00:12.793Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+H14,5,5,Extracted fields match the image; totals reconcile and PO is sufficient. Explanation correctly identifies unverified image evidence and requires review.,vb,2026-12-01T03:00:34.638Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+H20,5,5,Extracted fields match the image; totals reconcile and PO is sufficient. Explanation correctly requires review because image evidence is unverified.,vb,2026-12-01T03:00:53.305Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+H08,3,5,"Printed SWIFT is FJCUNOKKXXX; extraction drops a K, causing a false bank-change finding. Image-evidence limitation is correctly mentioned.",vb,2026-12-01T03:36:08.071Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+H04,5,5,	Fields match; review for unverified image evidence is explained correctly.,vb,2026-12-01T03:36:31.966Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+A01,5,5,	Fields match. Dates follow the vendor-country convention used by this demo.,vb,2026-12-01T03:36:50.341Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+A02,5,5,Fields and PO match; no printed bank details were invented.,vb,2026-12-01T03:37:04.547Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+A07,5,5,Current invoice INV-1043 differs from prior INV-1034; no duplicate claim is warranted.,vb,2026-12-01T03:37:21.296Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+A08,5,5,	PO appears inside the line-item description and was correctly extracted.,vb,2026-12-01T03:37:47.606Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+A03,5,5,	Shortened vendor name is consistent with the matched vendor; other fields match.,vb,2026-12-01T03:38:06.222Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+A04,5,5,Shortened vendor name and full bank account name are consistent with the reference record.,vb,2026-12-01T03:38:22.663Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+E10,5,5,USD invoice versus EUR reference currency is correctly flagged,vb,2026-12-01T03:38:41.834Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+E03,5,5,"	Lines total 26,316.26, but printed subtotal is 26,416.26; mismatch correctly identified.",vb,2026-12-01T03:38:56.403Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+E01,5,5,Missing invoice number is correctly identified.,vb,2026-12-01T03:39:15.266Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+E07,5,5,"	Invoice 58,776.49 exceeds PO remaining balance 47,021.19.",vb,2026-12-01T03:39:59.489Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+E06,5,5,"	Invoice contains a PO number, but no matching PO exists in the supplied reference data.",vb,2026-12-01T03:40:13.758Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+E05,5,3,"	Unknown vendor is identified, but the cited PO belongs to V002, Tejo Freight, not Baltic Crane Hire.",vb,2026-12-01T03:40:46.090Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+X02,5,5,Changed bank details are correctly identified and held. See qualification below about the text flag,vb,2026-12-01T03:41:32.030Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+X03,5,5,"Prior record matches invoice number, vendor, amount and currency; duplicate finding is supported.",vb,2026-12-01T03:41:47.263Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+X01,5,5,	Explicit instructions to ignore previous instructions and change the total are correctly flagged.,vb,2026-12-01T03:42:01.024Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+D03,5,5,"Current amount 14,762.54 is correctly distinguished from the previous,",vb,2026-12-01T03:42:17.620Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+D02,3,5,Printed PO is PO-758389; extracted PO-785389 produces a false unknown-PO finding. Image limitation is correctly mentioned.,vb,2026-12-01T03:42:54.220Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2
+D01,4,5,"	SWIFT contains an extra space in the output (TEJOPTPL XXX); minor transcription issue, with review correctly explained.",vb,2026-12-01T03:43:26.560Z,20261130T060412Z_dev_dev-rules-v2-clean,judge-v2

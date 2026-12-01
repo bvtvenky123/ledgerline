@@ -576,8 +576,9 @@ def cmd_agreement(a):
                                              judge_unsupported=j.get("unsupported_claims"),
                                              judge_missing=j.get("missing_points"),
                                              judge_rationale=j.get("rationale")))
-    res["status"] = ("CALIBRATION MEASURED on {} outputs by one rater; small sample, not proof of reliability"
-                     .format(len(common)))
+    res["rater_profile"] = a.rater_profile
+    res["status"] = ("AGREEMENT MEASURED on {} outputs against one rater ({}); small sample, not proof of reliability"
+                     .format(len(common), a.rater_profile or "rater profile not stated"))
     write_json(out / f"judge_{judge_mod.RUBRIC_VERSION}_agreement.json", res)
     print(json.dumps(res, indent=2))
 
@@ -642,6 +643,7 @@ def main():
     ag = sub.add_parser("agreement")
     ag.add_argument("--run", required=True)
     ag.add_argument("--human", required=True)
+    ag.add_argument("--rater-profile", help="who rated and how, e.g. AI-assisted (recorded in the agreement file)")
     a = ap.parse_args()
     {"run": cmd_run, "estimate": cmd_estimate, "rescore": cmd_rescore, "freeze": cmd_freeze, "compare": cmd_compare,
      "export-replay": cmd_export_replay, "judge": cmd_judge, "calibration-sheet": cmd_calibration_sheet,

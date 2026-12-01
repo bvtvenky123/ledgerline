@@ -12,11 +12,13 @@ Where to point for each topic.
 | Cost | Actual usage × pricing snapshot; $0.49 per 1,000 docs; a $2 ledger ceiling; judge cost separate | [README](../README.md#cost-and-latency) |
 | Rollout | Shadow, then assisted, then limited straight-through; rollback paths | [engagement/deployment-plan.md](../engagement/deployment-plan.md) |
 | Production gap | Render replay demo versus the proposed AWS design | [ADR 0005](adr/0005-render-demo-vs-aws-production.md) |
-| Human in the loop | Blind label review with provenance; judge calibration kept separate | `evals/golden/LABELS_FROZEN_v1.1.json`, [runbook](runbook.md#human-review-steps) |
+| Human in the loop | Blind label review with provenance; judge compared with AI-assisted human ratings, kept separate | `evals/golden/LABELS_FROZEN_v1.1.json`, [runbook](runbook.md#human-review-steps) |
 
 Likely hard questions:
 - **"Is 99.4% real?"** On 30 synthetic invoices with one reviewer, no. It is a measurement of this dataset.
 - **"Why only 50% straight-through?"** The dataset is exception-heavy by design, images never auto-post, and
   false bank holds come from image misreads.
-- **"What would you do next?"** Judge calibration, then OCR or a second read for images (the D04 and H08
-  failure), and a shadow pilot on real invoices.
+- **"What would you do next?"** OCR or a second read for images (the D04 and H08 failure), a PO-ownership check
+  for unknown vendors (E05), and a shadow pilot on real invoices.
+- **"Can the LLM judge replace reviewers?"** Not yet. Against AI-assisted human ratings it agreed on most
+  outputs, but 4 of 5 disagreements were judge errors, including invented arithmetic errors.

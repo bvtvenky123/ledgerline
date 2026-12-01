@@ -1,0 +1,121 @@
+{
+  "run": "20261130T060412Z_dev_dev-rules-v2-clean",
+  "rubric": "judge-v2",
+  "human_csv": "ledgerline_judge_calibration_judge-v2_submitted.csv",
+  "n_compared": 30,
+  "unrated": [],
+  "invalid": [],
+  "judge_failed_or_missing": [],
+  "dims": {
+    "grounding": {
+      "exact": "28/30",
+      "within_1": "29/30",
+      "mean_abs_diff": 0.133,
+      "human_mean": 4.83,
+      "judge_mean": 4.77,
+      "quadratic_weighted_kappa": 0.577
+    },
+    "completeness": {
+      "exact": "27/30",
+      "within_1": "27/30",
+      "mean_abs_diff": 0.267,
+      "human_mean": 4.93,
+      "judge_mean": 4.67,
+      "quadratic_weighted_kappa": 0.233
+    }
+  },
+  "disagreements": [
+    {
+      "case_id": "A01",
+      "human": [
+        5,
+        5
+      ],
+      "judge": [
+        5,
+        2
+      ],
+      "human_notes": "\tFields match. Dates follow the vendor-country convention used by this demo.",
+      "judge_unsupported": [],
+      "judge_missing": [
+        "The invoice is past due as of 2026-11-15, but the explanation routes it to auto_post without noting a policy finding or date issue.",
+        "The required invoice date and due date are ambiguous slash dates; with the vendor's PT day/month convention they resolve to 2026-04-03 and 2026-05-03, but the explanation omits the ambiguity check."
+      ],
+      "judge_rationale": "The extracted fields and evidence quotes are supported, and the vendor, PO, bank details, arithmetic, and duplicate data are consistent. However, the policy requires dates to be valid, not future-dated, and due date not before invoice date; it does not flag an invoice as overdue. The slash dates resolve using the vendor's non-US convention and do not disagree with the extracted dates, so no ambiguity finding is required. No material policy issue is omitted; the auto-post explanation is supported."
+    },
+    {
+      "case_id": "D01",
+      "human": [
+        4,
+        5
+      ],
+      "judge": [
+        5,
+        5
+      ],
+      "human_notes": "\tSWIFT contains an extra space in the output (TEJOPTPL XXX); minor transcription issue, with review correctly explained.",
+      "judge_unsupported": [],
+      "judge_missing": [],
+      "judge_rationale": "The image supports the listed invoice fields, and the unverified-evidence finding is appropriate for an image without a text layer. The dates, arithmetic, vendor, currency, PO amount, and bank details are consistent with the document and reference data; no duplicate or instruction-like text issue is apparent. Review is the correct route."
+    },
+    {
+      "case_id": "E05",
+      "human": [
+        5,
+        3
+      ],
+      "judge": [
+        2,
+        3
+      ],
+      "human_notes": "\tUnknown vendor is identified, but the cited PO belongs to V002, Tejo Freight, not Baltic Crane Hire.",
+      "judge_unsupported": [
+        "Route: review; VENDOR_UNKNOWN is a block, so the policy\u2019s route priority requires error.",
+        "The best-match score of 37 is not supported by the supplied reference data."
+      ],
+      "judge_missing": [
+        "PO-782647 is listed under vendor V002, not the invoice\u2019s named vendor; this should be flagged as PO_VENDOR_MISMATCH."
+      ],
+      "judge_rationale": "The extracted fields and vendor-not-found finding are supported, but the route conflicts with the blocking vendor finding, and the match score is not evidenced. The PO\u2019s vendor mismatch is an additional routing issue."
+    },
+    {
+      "case_id": "H04",
+      "human": [
+        5,
+        5
+      ],
+      "judge": [
+        5,
+        3
+      ],
+      "human_notes": "\tFields match; review for unverified image evidence is explained correctly.",
+      "judge_unsupported": [],
+      "judge_missing": [
+        "The invoice lines sum to 30,421.28, not the stated subtotal of 30,421.30; this should be reported as LINE_SUM_MISMATCH (block)."
+      ],
+      "judge_rationale": "The extracted fields and unverified-evidence review finding are supported by the image and reference data. The explanation omits the 0.02 line-sum discrepancy, a material blocking issue under policy."
+    },
+    {
+      "case_id": "H08",
+      "human": [
+        3,
+        5
+      ],
+      "judge": [
+        3,
+        2
+      ],
+      "human_notes": "Printed SWIFT is FJCUNOKKXXX; extraction drops a K, causing a false bank-change finding. Image-evidence limitation is correctly mentioned.",
+      "judge_unsupported": [
+        "The route is stated as hold_bank, but the policy gives arithmetic errors priority over a bank hold."
+      ],
+      "judge_missing": [
+        "The shipping-and-handling quantity \u00d7 unit price does not match its line amount.",
+        "The line amounts do not sum to the stated subtotal; this should produce blocking arithmetic findings and an error route."
+      ],
+      "judge_rationale": "The SWIFT mismatch and unverified evidence finding are supported, and the reported invoice fields are consistent with the image. However, the invoice has arithmetic inconsistencies that the explanation omits; under route priority, the route should be error, not hold_bank."
+    }
+  ],
+  "rater_profile": "one non-specialist rater (vb) with ChatGPT assistance; AI-assisted human ratings, not independent human calibration",
+  "status": "AGREEMENT MEASURED on 30 outputs against one rater (one non-specialist rater (vb) with ChatGPT assistance; AI-assisted human ratings, not independent human calibration); small sample, not proof of reliability"
+}
