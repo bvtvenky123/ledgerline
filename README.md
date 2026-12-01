@@ -7,7 +7,7 @@ Ledgerline extracts invoice fields, checks amounts, purchase orders and bank det
 automatic simulated posting, human review or a hold.
 
 **Jump to:** [Live demo](https://ledgerline-hc1f.onrender.com) ·
-[Video](https://www.youtube.com/watch?v=1b-kVlEpLpk) · [Failure buckets](#failure-buckets) ·
+[Watch the demo (2 min 22 sec)](https://www.youtube.com/watch?v=1b-kVlEpLpk) · [Failure buckets](#failure-buckets) ·
 [V1 → V2 evidence](#one-targeted-change-independently-verify-printed-bank-identifiers) ·
 [Evaluation results](#evaluation-results-by-stage) · [LLM judge](#llm-as-judge-and-human-calibration) ·
 [Architecture](#architecture)
@@ -24,9 +24,10 @@ a person.
 
 ## Demo
 
+### ▶ [Watch the demo (2 min 22 sec)](https://www.youtube.com/watch?v=1b-kVlEpLpk)
+
 - **Live demo:** https://ledgerline-hc1f.onrender.com (Render free plan; the first request after idle can take up
   to a minute)
-- **Walkthrough video (about 2½ minutes):** https://www.youtube.com/watch?v=1b-kVlEpLpk
 
 > **What you are looking at:**
 > - The public demo **replays recorded model outputs** from a real development run
