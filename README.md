@@ -94,27 +94,46 @@ before/after evidence → held-out validation → limitations. Full details, wit
 
 ### Failure buckets
 
-Grouped from the development runs and the targeted tests. **Observed** means seen in real model runs; **found by
-test** means a gap exposed by mocked tests or review, not by a real run. Counts, run IDs and evidence are in
-[docs/failure-buckets.md](docs/failure-buckets.md#2-failure-buckets).
+Grouped from the saved runs, the controlled tests and the judge calibration. The **Type** column separates four
+kinds of evidence:
+- **Real model**: seen in real model runs on synthetic invoices.
+- **Mocked control test**: designed scenarios with mocked model output fed through the real rules; not seen in a
+  real run.
+- **Runtime**: failures of the process or the telemetry, not of the model or the rules.
+- **Evaluator**: errors in the LLM judge, not in the application.
 
-| Bucket | Origin | Concrete example | Business impact | Action |
-|---|---|---|---|---|
-| Scanned SWIFT / PO extraction errors | Observed | H08: SWIFT `FJCUNOKKXXX` read as `FJCUNOKXXX`; D02: `PO-758389` read as `PO-785389` | False bank holds and extra review; no wrong posting (D02 was caught by the PO check) | **Unsuccessful experiment** (prompt extract-v2), then **deferred** |
-| Omitted or contradictory printed bank identifiers | Found by test | X02 (changed bank account) with both identifiers omitted by the mocked model was auto-posted under rules-v1 | Unsupported simulated auto-posting of a changed bank account | **Fixed** (rules-v2) |
-| Unknown-vendor PO / duplicate-check gap | Found in review | E05: its PO belongs to another vendor (V002) and was not flagged | Reviewer not told; route unaffected (unknown vendor already blocks it) | **Deferred** |
-| False injection flag | Observed | X02's ordinary "Please note our NEW bank account details…" flagged as `INJECTION_TEXT` | Misleading audit label; no route change | **Deferred** (documented) |
-| Runtime / observability failures | Observed | Start-up race lost one document and two traces; PDFium crash after a run's 30 calls ($0.0184) | Lost results and incomplete audit traces | **Fixed** (`37876e5`, `47095c2`) |
-| Evaluator errors | Observed | judge-v1 lacked reference data; judge-v2 invented arithmetic errors on H04 and H08 | False quality signals | Inputs **fixed** (judge-v2); judge errors **deferred**, so a human check is required |
+How to read the counts:
+- Each count is documents (or scenarios, or runs, where stated) out of the stated denominator, for one named run.
+- The development runs reuse the same 30 cases, so a case that fails in several runs is **one document repeated**,
+  not several independent failures. Counts from different runs are listed separately and never added together.
+- Run folders are under [`evals/runs/`](evals/runs/); full per-run detail is in
+  [docs/failure-buckets.md](docs/failure-buckets.md#2-failure-buckets).
 
-**Prioritisation:**
-- **Recorded history:**
-  1. The baseline's only routing failures were scanned-code false holds, so the first targeted change was a
-     prompt experiment.
-  2. Before that run, a check of how empty bank fields are handled found the bank-identifier gap. It was reported
-     separately and fixed as its own rules version.
-- **Retrospective analysis:** a false hold costs review time, but the identifier gap could allow unsupported
-  auto-posting, so it is the more consequential problem.
+| Bucket | Type | Count / denominator / evidence source | Concrete example | Business impact | Action |
+|---|---|---|---|---|---|
+| Scanned SWIFT / PO extraction errors | Real model | **SWIFT misread (false bank hold):**<ul><li>dev baseline `…051145Z`: H08, D01 (2/30);</li><li>prompt experiment `…052016Z`: H08, H04 (2/30);</li><li>clean rules-v2 `…060412Z`: H08 (1/30);</li><li>held-out `…181930Z`: D04 (1/20).</li></ul>**PO digit transposition (caught, route correct):**<ul><li>clean rules-v2 `…060412Z`: D02 (1/30); not seen in other runs.</li></ul>All are scanned images (6 per dev run, 3 held-out). Across the development runs, 3 distinct documents (H08, D01, H04) were affected.<br>Source: each run's `failures.jsonl` | H08: SWIFT `FJCUNOKKXXX` read as `FJCUNOKXXX`; D02: `PO-758389` read as `PO-785389` | False bank holds and extra review; no wrong posting | **Unsuccessful experiment** (prompt extract-v2), then **deferred** |
+| Omitted or contradictory printed bank identifiers | Mocked control test | **Unsafe simulated auto-posts:**<ul><li>rules-v1 (commit `61fd14f`): 3/8 designed scenarios;</li><li>rules-v2 (`eval-freeze-1`): 0/8.</li></ul>**Real runs:** 0 occurrences in the four development runs and the held-out run.<br>3/8 is a share of designed test scenarios, **not a production error rate**.<br>Source: [`bank_control_v1_vs_v2.jsonl`](evals/controlled/bank_control_v1_vs_v2.jsonl) | X02 (changed bank account) with both identifiers omitted by the mocked model was auto-posted under rules-v1 | Unsupported simulated auto-posting of a changed bank account | **Fixed** (rules-v2) |
+| Unknown-vendor PO / duplicate-check gap | Real model output; rules gap found in review | E05 (1/30) in clean rules-v2 `…060412Z`, found during judge calibration. The rule is deterministic, so the same case is affected in every development run (one document, not independent).<br>Source: [`JUDGE_V2_CALIBRATION.md`](evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/JUDGE_V2_CALIBRATION.md); `scored.jsonl` shows only `VENDOR_UNKNOWN` | E05: its PO belongs to another vendor (V002) and was not flagged | Reviewer not told; route unaffected (unknown vendor already blocks it) | **Deferred** |
+| False injection flag | Real model | X02 (1/30) in each development run: the same document each time, not independent. Held-out: 0 false flags (X05's flag is expected).<br>Source: `scored.jsonl`, `finding_codes` vs `expected_flags` | X02's ordinary "Please note our NEW bank account details…" flagged as `INJECTION_TEXT` | Misleading audit label; no route change | **Deferred** (documented) |
+| Runtime / observability failures | Runtime | **Start-up telemetry race**, sample-5 baseline `…034742Z`:<ul><li>1/5 documents lost (H02, processing failure);</li><li>2/5 root traces missing (H02, X02);</li><li>after the fix (`…035721Z`): 0/5 failures and 5/5 traces.</li></ul>**PDFium crash** (counted in runs, not documents):<ul><li>run `…060000Z` crashed at exit after 30/30 calls ($0.0184); results kept but excluded from comparisons;</li><li>attempt `…055930Z_ABORTED` exited before any call ($0).</li></ul>Source: [sample-5 comparison](evals/runs/compare_20261130T034742Z_sample5_sample5-baseline-v1__20261130T035721Z_sample5_sample5-v1.1-coldstart-fix.md); [run note](evals/runs/20261130T060000Z_dev_dev-rules-v2/RUN_NOTE.md) | Start-up race lost one document and two traces; PDFium crash after a run's 30 calls | Lost results and incomplete audit traces | **Fixed** (`37876e5`, `47095c2`) |
+| Evaluator errors | Evaluator | **judge-v1:** a design gap affecting all 30/30 judged outputs (no reference data or policy); superseded.<br>**judge-v2** (clean rules-v2 outputs): 5/30 outputs disagreed with the human ratings:<ul><li>4 judge errors (H04, H08, A01, E05);</li><li>1 where the reviewer was stricter (D01).</li></ul>Source: [`judge_judge-v2_agreement.json`](evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/judge_judge-v2_agreement.json); [superseded note](evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/JUDGE_V1_SUPERSEDED.md) | judge-v1 lacked reference data; judge-v2 invented arithmetic errors on H04 and H08 | False quality signals | Inputs **fixed** (judge-v2); judge errors **deferred**, so a human check is required |
+
+**Prioritisation: frequency and consequence**
+- **Frequency (recorded in the runs):**
+  - In the development baseline, scanned SWIFT misreads were the most frequent routing failure; in fact the only
+    one (H08, D01: 2/30).
+  - The first targeted change addressed them: prompt extract-v2. It showed **no net improvement**: D01 was fixed,
+    H04 broke and H08 stayed wrong, so false holds stayed at 2/30. extract-v1 was kept.
+- **Consequence (recorded: commit `f766e39`, [ADR 0006](docs/adr/0006-bank-identifiers-checked-against-pdf-text.md)):**
+  - Before the prompt run, a mocked check of empty bank fields found the bank-control gap. It was reported
+    separately and fixed as its own rules version.
+  - The gap was demonstrated in 3/8 designed mocked scenarios under rules-v1 and reduced to 0/8 under rules-v2.
+  - It never occurred in a real run, and 3/8 is **not a production error rate**.
+- **Retrospective analysis (written after the fact):**
+  - By frequency, the SWIFT misreads ranked first, but their consequence is a false hold: review time, with
+    nothing posted.
+  - The bank-control gap was rare (never seen in real runs), but its consequence is potentially unsafe
+    auto-posting of a changed bank account. By consequence, it ranked first.
 
 ### One targeted change: independently verify printed bank identifiers
 
