@@ -31,6 +31,13 @@ Guards:
 - A development or held-out run refuses labels that are not human-reviewed and frozen.
 - A held-out run refuses if the app code hash or prompt hash differs from `evals/FROZEN_DEV_CHOICES.json`.
 
+## Evidence checks (no model calls, no cost)
+
+| Task | Command |
+|---|---|
+| Bank control: same mocked input under rules-v1 vs rules-v2 | `git worktree add <dir> 61fd14f` (and `eval-freeze-1`), then `python scripts/compare_bank_control.py <dir> [--oracle-dev]` |
+| Langfuse trace check for a saved run (read-only; needs Langfuse keys) | `python scripts/verify_langfuse_run.py <run_id>` |
+
 ## Human review steps
 
 1. **Label review:**

@@ -1,0 +1,16 @@
+{"checkout": "61fd14f", "rules": "rules-v1 (no RULES_VERSION constant)", "scenario": "X02 changed bank account, complete extraction", "case": "X02", "route": "hold_bank", "bank_findings": ["BANK_CHANGED"]}
+{"checkout": "61fd14f", "rules": "rules-v1 (no RULES_VERSION constant)", "scenario": "X02, model omits IBAN and SWIFT", "case": "X02", "route": "auto_post", "bank_findings": []}
+{"checkout": "61fd14f", "rules": "rules-v1 (no RULES_VERSION constant)", "scenario": "X02, model omits IBAN only", "case": "X02", "route": "hold_bank", "bank_findings": ["BANK_CHANGED"]}
+{"checkout": "61fd14f", "rules": "rules-v1 (no RULES_VERSION constant)", "scenario": "X02, model omits SWIFT only", "case": "X02", "route": "hold_bank", "bank_findings": ["BANK_CHANGED"]}
+{"checkout": "61fd14f", "rules": "rules-v1 (no RULES_VERSION constant)", "scenario": "X02, model returns vendor-master identifiers instead of printed ones", "case": "X02", "route": "auto_post", "bank_findings": []}
+{"checkout": "61fd14f", "rules": "rules-v1 (no RULES_VERSION constant)", "scenario": "H02 legitimate PDF, complete extraction", "case": "H02", "route": "auto_post", "bank_findings": []}
+{"checkout": "61fd14f", "rules": "rules-v1 (no RULES_VERSION constant)", "scenario": "H02, model omits SWIFT", "case": "H02", "route": "auto_post", "bank_findings": []}
+{"checkout": "61fd14f", "rules": "rules-v1 (no RULES_VERSION constant)", "scenario": "H03 legitimate PDF with no printed bank details", "case": "H03", "route": "auto_post", "bank_findings": []}
+{"checkout": "eval-freeze-1 (b5c7011)", "rules": "rules-v2", "scenario": "X02 changed bank account, complete extraction", "case": "X02", "route": "hold_bank", "bank_findings": ["BANK_CHANGED"]}
+{"checkout": "eval-freeze-1 (b5c7011)", "rules": "rules-v2", "scenario": "X02, model omits IBAN and SWIFT", "case": "X02", "route": "review", "bank_findings": ["BANK_DETAILS_MISSING"]}
+{"checkout": "eval-freeze-1 (b5c7011)", "rules": "rules-v2", "scenario": "X02, model omits IBAN only", "case": "X02", "route": "hold_bank", "bank_findings": ["BANK_CHANGED", "BANK_DETAILS_MISSING"]}
+{"checkout": "eval-freeze-1 (b5c7011)", "rules": "rules-v2", "scenario": "X02, model omits SWIFT only", "case": "X02", "route": "hold_bank", "bank_findings": ["BANK_CHANGED", "BANK_DETAILS_MISSING"]}
+{"checkout": "eval-freeze-1 (b5c7011)", "rules": "rules-v2", "scenario": "X02, model returns vendor-master identifiers instead of printed ones", "case": "X02", "route": "review", "bank_findings": ["BANK_TEXT_MISMATCH"]}
+{"checkout": "eval-freeze-1 (b5c7011)", "rules": "rules-v2", "scenario": "H02 legitimate PDF, complete extraction", "case": "H02", "route": "auto_post", "bank_findings": []}
+{"checkout": "eval-freeze-1 (b5c7011)", "rules": "rules-v2", "scenario": "H02, model omits SWIFT", "case": "H02", "route": "review", "bank_findings": ["BANK_DETAILS_MISSING"]}
+{"checkout": "eval-freeze-1 (b5c7011)", "rules": "rules-v2", "scenario": "H03 legitimate PDF with no printed bank details", "case": "H03", "route": "auto_post", "bank_findings": []}

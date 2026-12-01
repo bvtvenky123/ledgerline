@@ -21,7 +21,7 @@ the vendor and bank details, and posts. Duplicates and changed bank accounts are
 - Exception handling under 60 seconds per document.
 
 What this demo measures against each one is in
-[evaluation-results.md](../docs/evaluation-results.md#course-pilot-targets-what-this-demo-can-and-cannot-show).
+[failure-buckets.md](../docs/failure-buckets.md#1-pilot-success-criteria-vs-results).
 
 ## Explicit exclusions
 AWS, email ingestion, a production ERP, real payments, separate OCR infrastructure, enterprise authentication,

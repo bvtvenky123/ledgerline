@@ -19,6 +19,79 @@ Comparison reports are saved next to them as `compare_<A>__<B>.md`, each with a 
 | LLM judge | judge-v2 compared with **AI-assisted** human ratings on 30 development outputs: 28/30 grounding and 27/30 completeness exact agreement, but 4 of 5 disagreements were judge errors, so it is **not reliable without human review**. judge-v1 is superseded (missing evaluator inputs) |
 | Live model spend so far | $0.110 of a $2.00 ceiling (ledger, includes the crashed run, one kept reservation and both judge runs) |
 
+The experiment story (criteria → buckets → targeted change → before/after) is in
+[failure-buckets.md](failure-buckets.md). This file holds the detailed results and the traceability index.
+
+## Traceability index
+
+**Cases and data**
+- 50 synthetic cases, each with its own source document and isolated reference data: `data/cases/<ID>/`
+  (for example [H08 document](../data/cases/H08/document.png), [H08 fixtures](../data/cases/H08/fixtures.json)).
+- Document hashes: [`data/manifest.json`](../data/manifest.json).
+- Split (30 development / 20 held-out / 5 sample) and dataset hash: [`evals/golden/splits.json`](../evals/golden/splits.json).
+- Check from a clean checkout: `python scripts/verify_hashes.py`.
+
+**Golden labels and review provenance**
+
+| Version | What | Files |
+|---|---|---|
+| v1 | Generated labels (pending review) | [`labels_v1.jsonl`](../evals/golden/labels_v1.jsonl) |
+| v1.1 | 30 development cases human-reviewed (ChatGPT-assisted on some checks) | [`labels_v1.1.jsonl`](../evals/golden/labels_v1.1.jsonl), [`LABELS_FROZEN_v1.1.json`](../evals/golden/LABELS_FROZEN_v1.1.json), [`label_changes_v1.1.jsonl`](../evals/golden/label_changes_v1.1.jsonl), [review CSV](../evals/review/label_review_dev_v1.1_completed.csv) |
+| v1.2 | + 20 held-out cases human-reviewed (ChatGPT-assisted on H18) | [`labels_v1.2.jsonl`](../evals/golden/labels_v1.2.jsonl), [`LABELS_FROZEN_v1.2.json`](../evals/golden/LABELS_FROZEN_v1.2.json), [provenance amendment](../evals/golden/LABELS_PROVENANCE_AMENDMENT_v1.2.json), [review CSV](../evals/review/label_review_heldout_v1.2_completed.csv) |
+
+**Frozen implementation** (tag `eval-freeze-1`, commit `b5c7011`)
+- Freeze record: [`evals/FROZEN_DEV_CHOICES.json`](../evals/FROZEN_DEV_CHOICES.json). It records:
+  - model gpt-6-luna, prompt `extract-v1` (hash `943c60ee67849c97`), rules-v2, pipeline-v2;
+  - app code hash `a5d92cdc3e5a0ce5`, the dataset and label hashes, and the full config.
+- Central configuration: [`app/config.py`](../app/config.py).
+- Versioned prompts (`extract-v1`, `extract-v2`): [`app/extract.py`](../app/extract.py).
+- Rules version history: [`app/validate.py`](../app/validate.py).
+- Each run saves its exact prompt text (`prompt.txt`) and a manifest with all versions and hashes.
+
+**Runs and reports** (each folder holds `manifest.json`, `predictions.jsonl`, `failures.jsonl`, `metrics.json`,
+`report.md`)
+
+| Stage | Run | Report | Comparison | Langfuse check |
+|---|---|---|---|---|
+| Development baseline (extract-v1, rules-v1) | [`20261130T051145Z_dev_dev-baseline-v1`](../evals/runs/20261130T051145Z_dev_dev-baseline-v1/) | [report](../evals/runs/20261130T051145Z_dev_dev-baseline-v1/report.md) | — | [30/30](../evals/runs/20261130T051145Z_dev_dev-baseline-v1/langfuse_verification.txt) |
+| Prompt experiment (extract-v2) | [`20261130T052016Z_dev_dev-prompt-v2`](../evals/runs/20261130T052016Z_dev_dev-prompt-v2/) | [report](../evals/runs/20261130T052016Z_dev_dev-prompt-v2/report.md) | [vs baseline](../evals/runs/compare_20261130T051145Z_dev_dev-baseline-v1__20261130T052016Z_dev_dev-prompt-v2.md) | [30/30](../evals/runs/20261130T052016Z_dev_dev-prompt-v2/langfuse_verification.txt) |
+| Clean rules-v2 development | [`20261130T060412Z_dev_dev-rules-v2-clean`](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/) | [report](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/report.md) | [vs baseline](../evals/runs/compare_20261130T051145Z_dev_dev-baseline-v1__20261130T060412Z_dev_dev-rules-v2-clean.md) | [30/30](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/langfuse_verification.txt) |
+| Held-out, frozen, once | [`20261130T181930Z_heldout_final-heldout`](../evals/runs/20261130T181930Z_heldout_final-heldout/) | [report](../evals/runs/20261130T181930Z_heldout_final-heldout/report.md) | — | [20/20](../evals/runs/20261130T181930Z_heldout_final-heldout/langfuse_verification.txt) |
+| Sample-5 baseline / after cold-start fix | [`20261130T034742Z_sample5_sample5-baseline-v1`](../evals/runs/20261130T034742Z_sample5_sample5-baseline-v1/) / [`20261130T035721Z_sample5_sample5-v1.1-coldstart-fix`](../evals/runs/20261130T035721Z_sample5_sample5-v1.1-coldstart-fix/) | [report](../evals/runs/20261130T034742Z_sample5_sample5-baseline-v1/report.md) / [report](../evals/runs/20261130T035721Z_sample5_sample5-v1.1-coldstart-fix/report.md) | [before vs after](../evals/runs/compare_20261130T034742Z_sample5_sample5-baseline-v1__20261130T035721Z_sample5_sample5-v1.1-coldstart-fix.md) | — |
+| Crashed and aborted (excluded) | [`20261130T060000Z_dev_dev-rules-v2`](../evals/runs/20261130T060000Z_dev_dev-rules-v2/) / [`20261130T055930Z_dev_dev-rules-v2_ABORTED`](../evals/runs/20261130T055930Z_dev_dev-rules-v2_ABORTED/) | [RUN_NOTE](../evals/runs/20261130T060000Z_dev_dev-rules-v2/RUN_NOTE.md) / [RUN_NOTE](../evals/runs/20261130T055930Z_dev_dev-rules-v2_ABORTED/RUN_NOTE.md) | — | — |
+
+**Failure cases**
+
+| Case | What | Document | Where it is recorded |
+|---|---|---|---|
+| H08 | SWIFT misread → false bank hold in every development run | [png](../data/cases/H08/document.png) | [failures, clean development run](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/failures.jsonl) |
+| D02 | PO transposition, caught by `PO_UNKNOWN` | [png](../data/cases/D02/document.png) | [failures, clean development run](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/failures.jsonl) |
+| D04 | Held-out: SWIFT misread → bank hold instead of `duplicate` | [png](../data/cases/D04/document.png) | [failures, held-out](../evals/runs/20261130T181930Z_heldout_final-heldout/failures.jsonl) |
+| E05 | PO from another vendor unflagged (unknown-vendor gap) | [pdf](../data/cases/E05/document.pdf), [fixtures](../data/cases/E05/fixtures.json) | [calibration note](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/JUDGE_V2_CALIBRATION.md) |
+
+**Bank-control evidence (controlled, mocked model output)**
+- Regression tests: [`tests/test_bank_details_rule.py`](../tests/test_bank_details_rule.py).
+- Same mocked input under rules-v1 and rules-v2:
+  - scenarios: [`evals/controlled/bank_control_v1_vs_v2.jsonl`](../evals/controlled/bank_control_v1_vs_v2.jsonl);
+  - all 30 development cases with golden inputs: [`oracle_dev_routes_v1_vs_v2.jsonl`](../evals/controlled/oracle_dev_routes_v1_vs_v2.jsonl);
+  - script: [`scripts/compare_bank_control.py`](../scripts/compare_bank_control.py).
+- Decision record: [ADR 0006](adr/0006-bank-identifiers-checked-against-pdf-text.md).
+
+**Judge calibration**
+- Submitted ratings, kept as submitted: [CSV](../evals/review/ledgerline_judge_calibration_judge-v2_submitted.csv).
+- Judge-v2 output and comparison: [judge-v2 scores](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/judge_judge-v2.jsonl),
+  [prompt and policy](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/judge_judge-v2_prompt.txt), [agreement](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/judge_judge-v2_agreement.json).
+- Analysis: [calibration note](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/JUDGE_V2_CALIBRATION.md).
+- Superseded judge-v1: [why](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/JUDGE_V1_SUPERSEDED.md), [scores](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/judge_judge-v1.jsonl).
+
+**Observability**
+- Instrumentation: [`app/telemetry.py`](../app/telemetry.py). Each document trace has a root span, the extraction
+  generation (model, prompt hash, token usage), the evidence and validation spans, and the evaluation scores.
+- Trace IDs are stored in every `predictions.jsonl`.
+- Read-only verification: [`scripts/verify_langfuse_run.py`](../scripts/verify_langfuse_run.py), output saved per run
+  (links above).
+- The Langfuse project is private, so no public trace links are published.
+
 ## Dataset
 
 - 50 cases generated deterministically (seed 20261129, ReportLab and Pillow). No API spend was used to create them.
@@ -110,8 +183,10 @@ auto-post. That is why evidence coverage is below 100%.
     block). This applies to partial omissions too.
   - An extracted identifier that differs from the printed one produces `BANK_TEXT_MISMATCH`.
 - **Evidence:** 19 mocked control tests in
-  [`tests/test_bank_details_rule.py`](../tests/test_bank_details_rule.py). These test the control logic with
-  scripted model outputs; **they say nothing about model accuracy**.
+  [`tests/test_bank_details_rule.py`](../tests/test_bank_details_rule.py).
+  - The same mocked inputs were also routed under both rule versions: 3 unsafe auto-posts under rules-v1, 0 under
+    rules-v2 ([table](failure-buckets.md#4-the-control-change-success-definition-and-evidence)).
+  - These test the control logic with scripted model outputs; **they say nothing about model accuracy**.
 - **The development run did not exercise the rule.** In that run neither new finding fired; the model did not omit
   or misread any printed identifier on a PDF.
 - **Do not attribute the routing change from 93.3% to 96.7% to rules-v2.** Every difference is run-to-run model
@@ -230,8 +305,10 @@ Reported separately from development, as-is. It was run **once**, with no tuning
   cost).
 - **Human comparison:**
   - One non-specialist rater scored the same 30 outputs blind to the judge, **with ChatGPT assistance**.
-  - These are AI-assisted human ratings, not independent human calibration.
+  - These are AI-assisted human ratings: not independent expert calibration, and not unquestionable ground truth.
   - The CSV is kept as submitted.
+
+Sample: 30 outputs, one rater, two dimensions, 1–5 scale.
 
 | | Grounding | Completeness |
 |---|---|---|
@@ -239,32 +316,43 @@ Reported separately from development, as-is. It was run **once**, with no tuning
 | Within 1 point | 29/30 | 27/30 |
 | Mean absolute difference | 0.13 | 0.27 |
 | Mean score (human / judge) | 4.83 / 4.77 | 4.93 / 4.67 |
-| Quadratic-weighted kappa | 0.58 | 0.23 |
+| Outputs scored 5 (human / judge) | 27/30 / 27/30 | 29/30 / 26/30 |
+| Cohen's kappa, quadratic weights (weight (i−j)²/16 on the 5-point scale) | 0.58 | 0.23 |
 
-- **Disagreements (5 cases):**
-  - **Judge errors (4):**
-    - H04 and H08: it claimed arithmetic errors that do not exist; the lines reconcile exactly in the reviewed
-      labels and the extraction.
-    - A01: a completeness score of 2 that contradicts its own rationale.
-    - E05 grounding: it misread the route priority as "block means error".
-  - **Human stricter (1):** D01, a minor SWIFT spacing issue.
-  - **Real issues where the judge agreed:** the H08 SWIFT misread (grounding 3 from both) and the E05 PO
-    ownership gap (completeness 3 from both).
-  - Details are in [`JUDGE_V2_CALIBRATION.md`](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/JUDGE_V2_CALIBRATION.md).
-- **Conclusion:**
-  - High exact agreement mostly reflects that most outputs deserve a 5.
-  - On this small sample the judge produced false issues, so its low scores need human checking.
-  - The judge is **not reliable enough to use without human review**. It was not changed or rerun after the
-    ratings.
+**Interpretation limits:**
+- Scores are concentrated at 5, so exact agreement is high largely by default.
+- Kappa is unstable here: with almost no variation in the human completeness scores (29 of 30 are 5), a few
+  disagreements dominate it.
+- 30 outputs from one rater cannot establish the judge's reliability.
 
-## Course pilot targets: what this demo can and cannot show
+**Disagreements (5 cases):**
+- **Judge errors (4):**
+  - H04 and H08: it claimed arithmetic errors that do not exist; the lines reconcile exactly in the reviewed labels
+    and the extraction.
+  - A01: a completeness score of 2 that contradicts its own rationale.
+  - E05 grounding: it misread the route priority as "block means error".
+- **Reviewer stricter (1):** D01, a minor SWIFT spacing issue.
+- **Agreed real issues:** the H08 SWIFT misread (grounding 3 from both) and the E05 PO ownership gap (completeness
+  3 from both).
+- **E05:** the human score of grounding 5 / completeness 3 stands.
+  - The written policy says a PO must belong to the invoice's vendor; the frozen code skips that check when no
+    vendor matches.
+  - That is a policy-text and control gap, not a rating error.
 
-| Target (course pilot, not achieved results) | What was measured | Status |
-|---|---|---|
-| ≥70% straight-through with <1% field error | STP 50% on development (15/30) and 60% on held-out (12/20); 0 field errors among auto-posted in both | Not met on this exception-heavy dataset; the error part cannot be established at these sizes |
-| Every posted field traceable to evidence and model version | Auto-post requires verified PDF evidence for required fields; each result records model ID and prompt hash | Shown in the demo; not audited externally |
-| Catch 95% of seeded duplicates | Development: 1 of 1 caught. Held-out: 2 of 2 flagged, 1 of 2 routed as expected | Unmeasurable at 3 seeded duplicates in total |
-| Exception handling < 60 s per document | Human handling time is timed in the review UI, separately from model latency | **Unmeasured**: no timed human review sessions recorded |
+**Reviewer oversight on X02, disclosed:**
+- Both the assisted human review and the judge accepted X02's `INJECTION_TEXT` finding (5/5 from each).
+- Later analysis showed it is a false injection flag: ordinary bank-change wording flagged by the model.
+- The ratings and the agreement numbers are left as submitted; they were not changed or recomputed.
+
+**Conclusion:**
+- On this sample the judge produced false issues, so its low scores need human checking.
+- It is **not reliable enough to use without human review**.
+- It was not changed or rerun after the ratings.
+- Details are in [`JUDGE_V2_CALIBRATION.md`](../evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/JUDGE_V2_CALIBRATION.md).
+
+## Course pilot targets
+
+The target-versus-result table is in [failure-buckets.md](failure-buckets.md#1-pilot-success-criteria-vs-results).
 
 ## Review and provenance
 
