@@ -15,7 +15,7 @@
 |---|---|---|---|
 | Real problem | 2 | A plausible AP problem with stakeholders and measurable pilot targets ([brief](../engagement/brief.md), [criteria](failure-buckets.md#1-pilot-success-criteria-vs-results)) | Fictional customer, synthetic invoices, no real discovery or users |
 | Reliability evidence | 3 | Each item is backed by saved evidence: <ul><li>held-out 19/20 on a tagged freeze, run once;</li><li>0 wrong auto-posts in every measured run;</li><li>controlled v1/v2 comparison for the bank control;</li><li>failures kept, including the crashed run;</li><li>versioned and hashed labels, prompts and runs;</li><li>Langfuse checks saved.</li></ul> | Small synthetic samples; one ChatGPT-assisted non-specialist reviewer; judge not reliable; pilot targets unmet or unmeasured |
-| Clarity of story | 3 | One measured headline; criteria → buckets → change → before/after → held-out → limitations ([failure-buckets.md](failure-buckets.md)); null and negative results kept | Video pending; the story has two changes (prompt, then control), which takes care to tell briefly |
+| Clarity of story | 3 | One measured headline; criteria → buckets → change → before/after → held-out → limitations ([failure-buckets.md](failure-buckets.md)); null and negative results kept | [Walkthrough video](https://www.youtube.com/watch?v=1b-kVlEpLpk) recorded; the story has two changes (prompt, then control), which takes care to tell briefly |
 | Code quality | 3 | Small bounded pipeline, typed schemas, `Decimal` money, deterministic controls, transactional idempotency, freeze guard on held-out runs, 95 tests | No CI; Docker tested only through Render; the unknown-vendor PO gap is still in the frozen code |
 
 ## Week 1 deliverables check

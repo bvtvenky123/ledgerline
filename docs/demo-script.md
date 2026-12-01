@@ -1,6 +1,6 @@
 # Demo recording script (about 2½ minutes, ~310 spoken words)
 
-Live demo: https://ledgerline-hc1f.onrender.com · Repository: https://github.com/bvtvenky123/ledgerline
+Recorded video: https://www.youtube.com/watch?v=1b-kVlEpLpk · Live demo: https://ledgerline-hc1f.onrender.com · Repository: https://github.com/bvtvenky123/ledgerline
 
 ## Preparation (three tabs)
 
