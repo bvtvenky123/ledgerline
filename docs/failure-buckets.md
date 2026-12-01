@@ -19,7 +19,7 @@ held-out = 20 cases (run `…181930Z_heldout_final-heldout`).
 | Straight-through processing | ≥ 70% | Development 15/30 (50%); held-out 12/20 (60%) | **Not met** on this exception-heavy synthetic set |
 | Field error rate | < 1% | Development 2 wrong of 320 scored fields (0.6%); held-out 1 of 216 (0.5%); 0 errors among auto-posted documents in both | **Observed below 1%, not established.** Samples are far too small to show < 1% |
 | Every posted field traceable to source region and model version | All posted fields | Each result stores the model ID and prompt hash. Each evidence record stores the field, quote, page, normalised bounding box, status and method. On PDFs, quotes are located in the PDF text layer. Auto-posting requires **required-field** evidence to be verified (5 fields), not every posted field. Evidence boxes matched the labelled region for 98.3% (development) and 95.3% (held-out) of verified required fields | **Partially supported.** Region-level evidence is enforced for required fields on PDFs only; other posted fields (e.g. line items, tax) are recorded where available but not gated; images are never region-verified |
-| Seeded duplicate detection | ≥ 95% | Development 1 of 1 caught (X03); held-out 2 of 2 flagged, 1 of 2 routed as `duplicate` (D04 went to a bank hold) | **Unmeasurable.** 3 seeded duplicates cannot establish 95% recall |
+| Seeded duplicate detection | ≥ 95% | All three seeded duplicates were detected across development and held-out sets:<ul><li>X03: exact duplicate, `duplicate` route (development);</li><li>X04: suspected duplicate, `review` route (held-out);</li><li>D04: exact duplicate detected, but routed to a bank hold because of a SWIFT misread (held-out).</li></ul>Detection is distinct from routing. | **Detected 3/3, but the sample is too small to establish reliable 95% recall** |
 | Human exception handling | < 60 s per document | The review UI times open-to-decision separately from model latency, but no timed human review sessions were recorded. Model latency p50 is about 7 s; that is machine time, not human handling time | **Unmeasured** |
 
 ## 2. Failure buckets
@@ -85,8 +85,11 @@ seen in a real run.
 | H03 legitimate PDF, no printed bank details | auto_post | auto_post |
 
 **What each version does:**
-- rules-v1 auto-posted 3 of 8 scenarios that should not post. In the worst one, a changed bank account was paid
-  to the vendor-master account while the document showed a different one.
+- rules-v1 allowed simulated auto-posting in 3 of 8 scenarios, despite omitted or contradictory printed bank
+  details.
+  - In the worst one (X02), the extraction returned the vendor-master identifiers while the document printed
+    different ones, so the bank change went unnoticed.
+  - No payment happened: posting is simulated, and these are designed mocked scenarios.
 - rules-v2 blocks all three.
 - **Check of unchanged behaviour:** with golden (human-reviewed) values as mocked output, both versions route all
   30 development cases to their labelled route, and no route differs between them

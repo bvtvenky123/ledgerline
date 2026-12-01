@@ -3,21 +3,28 @@
 **19/20 invoices routed correctly on a synthetic held-out set; 12/20 auto-posted, with no wrong auto-posts
 observed.**
 
+Ledgerline extracts invoice fields, checks amounts, purchase orders and bank details, and routes documents for
+automatic simulated posting, human review or a hold.
+
+**Jump to:** [Live demo](https://ledgerline-hc1f.onrender.com) · [Failure buckets](#failure-buckets) ·
+[V1 → V2 evidence](#one-targeted-change-independently-verify-printed-bank-identifiers) ·
+[Evaluation results](#evaluation-results-by-stage) · [Architecture](#architecture)
+
 Observed demo results only:
 - a small synthetic dataset (30 development and 20 held-out invoices);
 - labels reviewed by one non-specialist reviewer with ChatGPT assistance;
 - not established production accuracy.
 
 **The business problem.** An accounts-payable team keys invoices by hand (simulated customer: 12 clerks,
-20,000 invoices a month). Ledgerline reduces that manual handling while preventing duplicate or unsupported
-postings: every posting needs verified evidence, and anything doubtful goes to a person. ERP posting here is
-simulated.
+20,000 invoices a month). Ledgerline aims to reduce that manual handling while preventing duplicate or
+unsupported postings: auto-posting needs verified evidence for the required fields, and anything doubtful goes to
+a person.
 
 ## Demo
 
 - **Live demo:** https://ledgerline-hc1f.onrender.com (Render free plan; the first request after idle can take up
   to a minute)
-- **3-minute walkthrough video:** _PENDING: link will be added after recording_
+- **Walkthrough video (about 2½ minutes):** _PENDING: link will be added after recording_
 
 > **What you are looking at:**
 > - The public demo **replays recorded model outputs** from a real development run
@@ -64,55 +71,126 @@ flowchart LR
 
 ## Results and experiment story
 
-Full story, with failure buckets and the prioritisation: **[docs/failure-buckets.md](docs/failure-buckets.md)**.
-Every row below links to its saved run; the full index is in
+The path: success criteria → measured baseline → failure buckets → prioritised problem → one targeted change →
+before/after evidence → held-out validation → limitations. Full details, with per-run counts and evidence, are in
+**[docs/failure-buckets.md](docs/failure-buckets.md)**. Every saved run is indexed in
 [docs/evaluation-results.md](docs/evaluation-results.md#traceability-index).
+
+### Held-out result (frozen, run once)
+
+| Held-out: 20 synthetic invoices, frozen tag `eval-freeze-1`, human-reviewed labels | Result |
+|---|---|
+| Routed correctly | **19/20** |
+| Auto-posted | **12/20** (60%, against the 70% pilot target) |
+| Wrong auto-posts observed | **0** |
+| Field error | 0.5% (1 wrong field of 216) |
+
+- The one miss, D04, is a scanned exact duplicate. Its SWIFT code was misread (the same vendor and misread as
+  development case H08), so it went to a bank hold instead of `duplicate`. The duplicate was still detected, and
+  nothing was posted.
+- There was no tuning or rerun after this run
+  ([report](evals/runs/20261130T181930Z_heldout_final-heldout/report.md)).
+
+### Failure buckets
+
+Grouped from the development runs and the targeted tests. **Observed** means seen in real model runs; **found by
+test** means a gap exposed by mocked tests or review, not by a real run. Counts, run IDs and evidence are in
+[docs/failure-buckets.md](docs/failure-buckets.md#2-failure-buckets).
+
+| Bucket | Origin | Concrete example | Business impact | Action |
+|---|---|---|---|---|
+| Scanned SWIFT / PO extraction errors | Observed | H08: SWIFT `FJCUNOKKXXX` read as `FJCUNOKXXX`; D02: `PO-758389` read as `PO-785389` | False bank holds and extra review; no wrong posting (D02 was caught by the PO check) | **Unsuccessful experiment** (prompt extract-v2), then **deferred** |
+| Omitted or contradictory printed bank identifiers | Found by test | X02 (changed bank account) with both identifiers omitted by the mocked model was auto-posted under rules-v1 | Unsupported simulated auto-posting of a changed bank account | **Fixed** (rules-v2) |
+| Unknown-vendor PO / duplicate-check gap | Found in review | E05: its PO belongs to another vendor (V002) and was not flagged | Reviewer not told; route unaffected (unknown vendor already blocks it) | **Deferred** |
+| False injection flag | Observed | X02's ordinary "Please note our NEW bank account details…" flagged as `INJECTION_TEXT` | Misleading audit label; no route change | **Deferred** (documented) |
+| Runtime / observability failures | Observed | Start-up race lost one document and two traces; PDFium crash after a run's 30 calls ($0.0184) | Lost results and incomplete audit traces | **Fixed** (`37876e5`, `47095c2`) |
+| Evaluator errors | Observed | judge-v1 lacked reference data; judge-v2 invented arithmetic errors on H04 and H08 | False quality signals | Inputs **fixed** (judge-v2); judge errors **deferred**, so a human check is required |
+
+**Prioritisation:**
+- **Recorded history:**
+  1. The baseline's only routing failures were scanned-code false holds, so the first targeted change was a
+     prompt experiment.
+  2. Before that run, a check of how empty bank fields are handled found the bank-identifier gap. It was reported
+     separately and fixed as its own rules version.
+- **Retrospective analysis:** a false hold costs review time, but the identifier gap could allow unsupported
+  auto-posting, so it is the more consequential problem.
+
+### One targeted change: independently verify printed bank identifiers
+
+- **rules-v1** checked bank details only when the extraction returned them.
+- **rules-v2** reads the PDF text independently and blocks auto-posting when a printed IBAN or SWIFT/BIC is
+  omitted from, or contradicted by, the extraction
+  ([ADR 0006](docs/adr/0006-bank-identifiers-checked-against-pdf-text.md)).
+- Genuine bank changes stay on hold, and a review note cannot clear the block.
+
+**A. Controlled comparison: same mocked model output, different rules**
+
+| Eight designed scenarios (mocked model output) | rules-v1 | rules-v2 |
+|---|---|---|
+| **Unsafe simulated auto-posts** | **3/8** | **0/8** |
+| Example: X02 (changed bank account), model omits IBAN and SWIFT | `auto_post` | `review` (`BANK_DETAILS_MISSING`) |
+| Example: X02, model returns vendor-master identifiers instead of the printed ones | `auto_post` | `review` (`BANK_TEXT_MISMATCH`) |
+| Control: X02, complete extraction (genuine bank change) | `hold_bank` | `hold_bank` |
+| Control: H03, legitimate PDF with no printed bank details | `auto_post` | `auto_post` |
+
+About this evidence:
+- It is a **retrospective reproduction** from versioned code (commit `61fd14f` vs tag `eval-freeze-1`), made
+  with [`scripts/compare_bank_control.py`](scripts/compare_bank_control.py). Scenario-level results:
+  [`evals/controlled/bank_control_v1_vs_v2.jsonl`](evals/controlled/bank_control_v1_vs_v2.jsonl).
+- These are designed test scenarios, **not an estimated production failure rate**.
+- They show a **control improvement, not better model extraction**.
+- With golden inputs, all 30 development cases route identically under both versions
+  ([check](evals/controlled/oracle_dev_routes_v1_vs_v2.jsonl)).
+- Full table: [docs/failure-buckets.md](docs/failure-buckets.md#4-the-control-change-success-definition-and-evidence).
+
+**B. Real-model development results (30 cases, prompt extract-v1)**
+
+| | Baseline, rules-v1 | Clean run, rules-v2 |
+|---|---|---|
+| Routing correct | 28/30 | 29/30 |
+| Field error | 0.6% | 0.6% |
+| Auto-posted | 15/30 | 15/30 |
+| Wrong auto-posts observed | 0 | 0 |
+| False bank holds | 2 | 1 |
+
+> **The new control fired zero times in these runs, so the routing increase cannot be attributed to the rule
+> change.**
+> - It is model variation: D01's SWIFT code was read correctly this time, which removed one false hold.
+> - The same run introduced a new error: D02's PO was transcribed as `PO-785389`. The PO check caught it, so the
+>   route stayed correct.
+> - Reports: [baseline](evals/runs/20261130T051145Z_dev_dev-baseline-v1/report.md) ·
+>   [rules-v2](evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/report.md) ·
+>   [comparison](evals/runs/compare_20261130T051145Z_dev_dev-baseline-v1__20261130T060412Z_dev_dev-rules-v2-clean.md).
+
+**Unsuccessful prompt experiment.**
+- One added instruction to transcribe bank identifiers character by character (extract-v2) fixed D01 but broke
+  H04, and H08 stayed wrong: **no demonstrated net improvement**.
+- **extract-v1 was retained**
+  ([comparison](evals/runs/compare_20261130T051145Z_dev_dev-baseline-v1__20261130T052016Z_dev_dev-prompt-v2.md)).
+
+The held-out result above comes from a different set of invoices. It is not a matched before/after comparison with
+these development runs.
+
+### Evaluation results by stage
 
 | Stage | Evidence type | Routing correct | Auto-posted | Wrong auto-posts | Field error | False bank holds | Run / report |
 |---|---|---|---|---|---|---|---|
 | 1. Development baseline (extract-v1, rules-v1) | Measured, 30 cases | 28/30 | 15/30 | 0 | 0.6% | 2 | [run](evals/runs/20261130T051145Z_dev_dev-baseline-v1/report.md) |
-| 2. Prompt experiment (extract-v2) | Measured, 30 cases | 28/30 | 15/30 | 0 | 0.6% | 2 | [run](evals/runs/20261130T052016Z_dev_dev-prompt-v2/report.md) · [vs 1](evals/runs/compare_20261130T051145Z_dev_dev-baseline-v1__20261130T052016Z_dev_dev-prompt-v2.md) |
-| 3. Bank control, rules-v1 vs rules-v2 | **Controlled: mocked model output** | 3 unsafe auto-posts → 0 | — | — | — | — | [table](docs/failure-buckets.md#4-the-control-change-success-definition-and-evidence) · [tests](tests/test_bank_details_rule.py) |
-| 4. Clean rules-v2 development (extract-v1) | Measured, 30 cases | 29/30 | 15/30 | 0 | 0.6% | 1 | [run](evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/report.md) · [vs 1](evals/runs/compare_20261130T051145Z_dev_dev-baseline-v1__20261130T060412Z_dev_dev-rules-v2-clean.md) |
-| 5. **Held-out, frozen, run once** | Measured, 20 cases | **19/20** | **12/20** | **0** | 0.5% | 1 | [run](evals/runs/20261130T181930Z_heldout_final-heldout/report.md) |
+| 2. Prompt experiment (extract-v2) | Measured, 30 cases | 28/30 | 15/30 | 0 | 0.6% | 2 | [run](evals/runs/20261130T052016Z_dev_dev-prompt-v2/report.md) |
+| 3. Bank control, rules-v1 vs rules-v2 | **Controlled: mocked output** | 3/8 → 0/8 unsafe auto-posts | — | — | — | — | [scenarios](evals/controlled/bank_control_v1_vs_v2.jsonl) · [tests](tests/test_bank_details_rule.py) |
+| 4. Clean rules-v2 development (extract-v1) | Measured, 30 cases | 29/30 | 15/30 | 0 | 0.6% | 1 | [run](evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/report.md) |
+| 5. Held-out, frozen, run once | Measured, 20 different cases | 19/20 | 12/20 | 0 | 0.5% | 1 | [run](evals/runs/20261130T181930Z_heldout_final-heldout/report.md) |
 
-1. **Baseline.** The only routing failures were SWIFT codes misread on scanned images (H08, D01). They became
-   false bank holds: safe, but extra review.
-2. **Prompt experiment: unsuccessful.**
-   - One added instruction to transcribe bank identifiers character by character.
-   - D01 was fixed, H04 broke and H08 was still wrong: **no net improvement**. With a non-deterministic model,
-     one fix and one regression in a single run prove nothing.
-   - **extract-v1 was kept**; extract-v2 is preserved as an experiment.
-3. **Bank control: the demonstrated improvement, which is controlled evidence.**
-   - Under rules-v1, the bank-change check ran only if the model returned bank details.
-   - Same invoice, same mocked omission: changed-bank invoice X02 with both identifiers omitted **auto-posted**
-     under rules-v1 and is **blocked** under rules-v2. So were two more unsafe scenarios: vendor-master
-     identifiers returned instead of printed ones, and a SWIFT omission on legitimate H02.
-   - rules-v2 reads the PDF's own text independently of the model
-     ([ADR 0006](docs/adr/0006-bank-identifiers-checked-against-pdf-text.md)).
-   - Genuine bank changes stay held, and a review note cannot clear the block. PDFs without printed bank details
-     and all 30 golden development cases route exactly as before.
-   - This is **controlled testing with mocked model output**, not improved extraction accuracy. The rules-v1
-     result is a retrospective reproduction from the versioned code.
-4. **Clean rules-v2 run.**
-   - **The new rule never fired**, so the change from 28/30 to 29/30 is model variation, not rules-v2.
-   - D01 improved because its SWIFT was read correctly this time.
-   - D02 introduced a new PO transcription error. It was caught by the PO check, so the route was still correct.
-   - H08 failed again.
-5. **Held-out (frozen tag `eval-freeze-1`, human-reviewed labels, run once, no tuning).**
-   - The one miss, D04, is H08's vendor with the same SWIFT misread. It became a bank hold instead of
-     `duplicate`; the duplicate was still detected and nothing was posted.
+**Runtime failures kept on record:**
+- A telemetry start-up race in the first sample run (fixed `37876e5`).
+- A PDFium thread-safety crash that ended one development run after its 30 calls, **costing $0.0184** (fixed
+  `47095c2`). The run is kept and excluded from comparisons.
 
-**Runtime failures found and kept on record:**
-- A telemetry start-up race lost one document and two traces in the first sample run (fixed `37876e5`).
-- A PDFium thread-safety crash ended one development run after its 30 calls, **costing $0.0184**. Fixed
-  `47095c2`; the run is kept and excluded from comparisons.
-
-**LLM judge** (separate evaluation call):
+**LLM judge:**
 - Compared with **ChatGPT-assisted** ratings from one non-specialist on 30 development outputs: exact agreement
   28/30 (grounding) and 27/30 (completeness).
-- 4 of the 5 disagreements were judge errors, such as invented arithmetic problems. It is **not reliable without
-  human review** ([calibration note](evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/JUDGE_V2_CALIBRATION.md)).
+- 4 of the 5 disagreements were judge errors, so it is **not reliable without human review**
+  ([calibration note](evals/runs/20261130T060412Z_dev_dev-rules-v2-clean/JUDGE_V2_CALIBRATION.md)).
 
 ## Key decisions
 
@@ -164,7 +242,10 @@ Cost is computed as actual token usage × a pricing snapshot (gpt-6-luna $0.10 i
 - **Pilot targets:**
   - Straight-through was 50% (development) and 60% (held-out), below the 70% target.
   - Field error under 1% was observed but not established.
-  - Duplicate recall and human handling time are not measurable here.
+  - All three seeded duplicates were detected across development and held-out sets, but this sample is too
+    small to establish reliable 95% recall. Detection is distinct from routing: X03 went to the duplicate route,
+    X04 to review, and D04 to a bank hold because of a SWIFT misread.
+  - Human exception-handling time was not measured.
   - See [the target table](docs/failure-buckets.md#1-pilot-success-criteria-vs-results).
 - **Bank text check limits:** PDF text layer only; IBAN and SWIFT/BIC only; not every layout
   ([ADR 0006](docs/adr/0006-bank-identifiers-checked-against-pdf-text.md)).

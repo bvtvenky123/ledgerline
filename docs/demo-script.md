@@ -1,34 +1,29 @@
-# Demo recording script (target 3:45, maximum 5:00)
+# Demo recording script (about 2½ minutes, ~310 spoken words)
 
 Live demo: https://ledgerline-hc1f.onrender.com · Repository: https://github.com/bvtvenky123/ledgerline
 
-## Preparation checklist
+## Preparation (three tabs)
 
-- [ ] **Two minutes before recording,** open https://ledgerline-hc1f.onrender.com. The free plan sleeps when idle.
-      Wait until the Inbox lists 8 invoices.
-- [ ] Click **Reset demo** in the Inbox, so every invoice is in its seeded state: H02, D03 and A07 posted; the
-      others not acted on.
-- [ ] Open these browser tabs in order:
-  1. the GitHub README, top of page;
-  2. the live app (Inbox);
-  3. [docs/failure-buckets.md](failure-buckets.md), scrolled to section 1;
-  4. the same file, scrolled to section 4 (the rules-v1 vs rules-v2 table);
-  5. the README, scrolled to "Results and experiment story".
-- [ ] Use a window wide enough that the document preview and the fields are side by side.
-- [ ] Do not claim production readiness, measured time savings, or anything not on these pages.
+1. **GitHub README**, at the top: https://github.com/bvtvenky123/ledgerline
+2. **Live app**, already awake and reset:
+   - open https://ledgerline-hc1f.onrender.com a couple of minutes early and wait for the Inbox to list
+     8 invoices;
+   - click **Reset demo**.
+3. **Controlled V1/V2 comparison**, opened at its table:
+   [docs/failure-buckets.md, section 4](https://github.com/bvtvenky123/ledgerline/blob/main/docs/failure-buckets.md#4-the-control-change-success-definition-and-evidence)
+
+During the recording: no uploads, no approvals, no live model calls, and no Langfuse dashboard.
 
 ## Script
 
-| Time | Screen and action | What to say |
+| Time | Screen and action | Words to say |
 |---|---|---|
-| 0:00–0:20 | **Tab 1, README headline.** | "Ledgerline is an invoice-review pipeline I built for a simulated accounts-payable engagement. On a synthetic held-out set it routed 19 of 20 invoices correctly and auto-posted 12, with no wrong auto-posts observed. That's a small synthetic dataset, reviewed by one non-specialist with ChatGPT help, so these are demo results, not production accuracy." |
-| 0:20–0:40 | **Tab 2, live app.** Point at the **Synthetic data** and **ERP posting SIMULATED** badges. | "What you'll see is the public demo. It replays model outputs recorded from a real run; there are no live model calls, the documents are synthetic, and posting to the ERP is simulated. No payments happen." |
-| 0:40–1:00 | **Tab 3, failure-buckets section 1.** | "The problem: clerks key invoices by hand, and an undetected duplicate or an unverified bank change can lead to an incorrect payment. The pilot targets were 70% straight-through, under 1% field error, traceable evidence, 95% of duplicates caught, and under a minute per exception. I'll come back to which of these I met." |
-| 1:00–1:30 | **Tab 2.** Click **H02** in the Inbox. Point at the boxes on the document, the **Evidence** list marked verified, and the **SIMULATED ERP entry**. | "Here's a clean invoice. One model call extracts the fields. Then code takes over: every required value has to be found in the PDF's own text, which is these boxes. Arithmetic, vendor, PO, duplicates and bank details are all checked in code. Everything passed, so it was posted automatically, to a simulated ERP, and posting is idempotent." |
-| 1:30–2:00 | Click **X02**. Point at the **bank hold** message and the disabled **Approve & post (SIMULATED)**. Then click **E03**, type a note, click **Approve & post (SIMULATED)**, and show the refusal and the **Audit trail**. | "X02's bank account differs from the vendor master, so it's held, and no reviewer can release that here. By the way, the model also flagged its 'new bank details' notice as an injection attempt. That's ordinary business wording, a false flag our review only caught later; X01 is the real injection example. E03's line items don't add up, and even with a note, approval is refused until the data is corrected. Every action lands in the audit trail." |
-| 2:00–2:35 | **Tab 3, scroll to section 2 (buckets), then tab 4 (section 4 table).** | "On the 30 development invoices, the failures grouped into buckets. The visible one was scanned SWIFT codes misread, causing false bank holds, which is safe but extra work. Testing with mocked model output found a worse one: if the model simply left the bank details out, the old rules auto-posted a changed bank account. Same invoice, same omission: version one posts it, version two blocks it, because it now reads the PDF text independently. That is controlled evidence about the rules, not better extraction." |
-| 2:35–3:10 | **Tab 5, results table.** Point at rows 2, 4 and 5. | "I also tried one prompt change for the SWIFT problem: it fixed one case and broke another, so I kept the original prompt. Development routing went from 28 to 29 out of 30, but the new rule never fired, so that's model variation, not my change. Then I froze everything and ran the held-out set once: 19 of 20, 12 auto-posted, none posted wrongly. I also checked an LLM judge against assisted human ratings. It agreed on most outputs, but four of five disagreements were judge errors, such as inventing arithmetic problems, so it still needs a human check." |
-| 3:10–3:40 | Stay on tab 5, then scroll to **Known failures and limitations**. | "Straight-through was 60% on held-out and 50% in development, below the 70% target. All three seeded duplicates were detected across development and held-out sets, but that is too few to establish reliable 95% recall. Human handling time was not measured. The biggest remaining problem: the one held-out miss was the same scanned SWIFT misread as in development. The next step is OCR or a second independent read of bank codes on images, plus closing a gap where an unknown vendor skips the PO-ownership check, then re-testing on fresh held-out data. Everything I've shown links to saved runs in the repository." |
+| 0:00–0:25 | **Tab 1, README top.** Point at the line under the headline. | "This is Ledgerline. It extracts invoice fields, checks amounts, purchase orders and bank details, and routes each invoice for automatic posting, human review or a hold. The problem: clerks key invoices by hand, and an undetected duplicate or an unverified bank change can lead to an incorrect payment." |
+| 0:25–0:45 | **Tab 1.** Point at the headline, then scroll to the **Demo** box. | "On a synthetic held-out set it routed 19 of 20 invoices correctly and auto-posted 12, with no wrong auto-posts observed. The data is synthetic and small, and the labels were reviewed by one non-specialist with ChatGPT help. The public demo replays recorded model outputs, and posting is simulated." |
+| 0:45–1:10 | **Tab 2, live app.** Click **H02** in the Inbox. Point at the extracted fields, the boxes on the document, the **Evidence** list and the **SIMULATED ERP entry**. | "Here's invoice H02. One model call extracted these fields. The required fields, such as vendor, invoice number, date, currency and total, were each found in the PDF's own text; those are the boxes. The arithmetic, purchase-order and bank checks passed, so it went to the simulated ERP automatically." |
+| 1:10–1:30 | **Tab 2.** Click **X02**. Point at the bank-hold message and the unavailable **Approve & post (SIMULATED)** button. | "X02 is different. Its bank account doesn't match the vendor master, so it's on hold, and approval is unavailable; a bank change needs out-of-band verification. Its 'new bank details' notice was also flagged as an injection attempt. That's ordinary business wording, a known false flag." |
+| 1:30–2:05 | **Tab 1.** Click **Failure buckets** in the jump links. Then switch to **Tab 3** (the comparison table). | "I grouped the failures into buckets. The visible one was scanned SWIFT codes being misread, causing false holds, and a prompt change didn't fix it. A mocked test found something worse: if the model left the bank details out, the old rules let the invoice auto-post. So the one targeted change checks the PDF text independently. Across eight designed scenarios, unsafe auto-posts dropped from three to zero. That's a control improvement, not better extraction." |
+| 2:05–2:30 | **Tab 1.** Scroll up to **Held-out result (frozen, run once)**. | "The frozen held-out run auto-posted 60 percent, below the 70 percent target, and its one miss was the same scanned-code misread. Every held-out document was traced in Langfuse, and the trace checks are saved in the repository. Next step: OCR or a second read for scanned bank codes, then fresh held-out testing." |
 
-**Fallback if the app is slow to wake:** narrate the 1:00–2:00 segments from the
-[five-sample outputs](../examples/sample5/replay/SUMMARY.md). Say that you are showing recorded output files.
+Every statement above is backed by a saved artifact; see the
+[traceability index](evaluation-results.md#traceability-index).
