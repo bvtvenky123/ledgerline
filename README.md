@@ -6,8 +6,11 @@ observed.**
 Ledgerline extracts invoice fields, checks amounts, purchase orders and bank details, and routes documents for
 automatic simulated posting, human review or a hold.
 
-**Jump to:** [Live demo](https://ledgerline-hc1f.onrender.com) ·
-[Watch the demo (2 min 22 sec)](https://www.youtube.com/watch?v=1b-kVlEpLpk) · [Failure buckets](#failure-buckets) ·
+**Watch & try:** [▶ 70-second overview](https://youtu.be/XUkZQEg5CG8) ·
+[▶ Full walkthrough (2 min 22 sec)](https://www.youtube.com/watch?v=1b-kVlEpLpk) ·
+[Try the live replay](https://ledgerline-hc1f.onrender.com)
+
+**Jump to:** [Demo](#demo) · [Failure buckets](#failure-buckets) ·
 [V1 → V2 evidence](#one-targeted-change-independently-verify-printed-bank-identifiers) ·
 [Evaluation results](#evaluation-results-by-stage) · [LLM judge](#llm-as-judge-and-human-calibration) ·
 [Architecture](#architecture)
@@ -24,10 +27,11 @@ a person.
 
 ## Demo
 
-### ▶ [Watch the demo (2 min 22 sec)](https://www.youtube.com/watch?v=1b-kVlEpLpk)
-
-- **Live demo:** https://ledgerline-hc1f.onrender.com (Render free plan; the first request after idle can take up
-  to a minute)
+| | What it is | Link |
+|---|---|---|
+| ▶ **70-second overview** | Short overview of the project | [Watch the 70-second overview](https://youtu.be/XUkZQEg5CG8) |
+| ▶ **Full walkthrough (2 min 22 sec)** | Recorded walkthrough of the app and the evaluation evidence ([script](docs/demo-script.md)) | [Watch the full walkthrough](https://www.youtube.com/watch?v=1b-kVlEpLpk) |
+| **Live replay** | The app itself, replaying recorded model outputs (Render free plan; the first request after idle can take up to a minute) | [Try the live replay](https://ledgerline-hc1f.onrender.com) |
 
 > **What you are looking at:**
 > - The public demo **replays recorded model outputs** from a real development run
