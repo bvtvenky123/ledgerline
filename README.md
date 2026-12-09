@@ -6,7 +6,7 @@ observed.**
 Ledgerline extracts invoice fields, checks amounts, purchase orders and bank details, and routes documents for
 automatic simulated posting, human review or a hold.
 
-**Watch & try:** [▶ 70-second overview](https://youtu.be/XUkZQEg5CG8) ·
+**Watch & try:** [▶ 70-second promo](https://youtu.be/XUkZQEg5CG8) ·
 [▶ Full walkthrough (2 min 22 sec)](https://www.youtube.com/watch?v=1b-kVlEpLpk) ·
 [Try the live replay](https://ledgerline-hc1f.onrender.com)
 
@@ -29,7 +29,7 @@ a person.
 
 | | What it is | Link |
 |---|---|---|
-| ▶ **70-second overview** | Short overview of the project | [Watch the 70-second overview](https://youtu.be/XUkZQEg5CG8) |
+| 70-second promo | From invoice risk to measured results | [Watch the promo](https://youtu.be/XUkZQEg5CG8) |
 | ▶ **Full walkthrough (2 min 22 sec)** | Recorded walkthrough of the app and the evaluation evidence ([script](docs/demo-script.md)) | [Watch the full walkthrough](https://www.youtube.com/watch?v=1b-kVlEpLpk) |
 | **Live replay** | The app itself, replaying recorded model outputs (Render free plan; the first request after idle can take up to a minute) | [Try the live replay](https://ledgerline-hc1f.onrender.com) |
 
