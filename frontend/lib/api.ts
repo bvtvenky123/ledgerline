@@ -22,7 +22,7 @@ async function j<T>(r: Response): Promise<T> {
   if (!r.ok) {
     let msg = `${r.status}`;
     try { msg = (await r.json()).detail ?? msg; } catch { /* ignore */ }
-    throw new Error(msg);
+    throw Object.assign(new Error(msg), { status: r.status });
   }
   return r.json() as Promise<T>;
 }

@@ -8,10 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api, ROUTE_LABEL, routeVariant, type InboxItem } from "@/lib/api";
 
-export function InboxView({ items, cfg, onOpen, onChanged }: { items: InboxItem[]; cfg: Record<string, any> | null; onOpen: (id: string) => void; onChanged: () => void }) {
+export function InboxView({ items, cfg, onOpen, onChanged, onReset }: { items: InboxItem[]; cfg: Record<string, any> | null; onOpen: (id: string) => void; onChanged: () => void; onReset: () => Promise<void> }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetMsg, setResetMsg] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const lim = cfg?.limits;
 
@@ -30,8 +32,18 @@ export function InboxView({ items, cfg, onOpen, onChanged }: { items: InboxItem[
 
   const doReset = async () => {
     if (!window.confirm("Reset demo? This deletes all corrections, decisions and simulated postings, then reseeds the examples.")) return;
-    await api.reset();
-    onChanged();
+    // Reseeding takes several seconds on the free instance and gives every document a new ID. Lock the list
+    // until it finishes, so nobody opens an ID that is being deleted, and always reload the list afterwards.
+    setResetting(true); setResetMsg(null);
+    try {
+      await api.reset();
+      setResetMsg("Demo reset: examples reseeded.");
+    } catch (e) {
+      setResetMsg(`Reset failed (${(e as Error).message}). The list has been reloaded.`);
+    } finally {
+      await onReset();
+      setResetting(false);
+    }
   };
 
   return (
@@ -42,14 +54,16 @@ export function InboxView({ items, cfg, onOpen, onChanged }: { items: InboxItem[
             <CardTitle>Inbox</CardTitle>
             <CardDescription>Seeded synthetic examples and uploads. Select one to review.</CardDescription>
           </div>
-          <Button variant="outline" size="sm" onClick={doReset}><RotateCcw />Reset demo</Button>
+          <Button variant="outline" size="sm" onClick={doReset} disabled={resetting}><RotateCcw />{resetting ? "Resetting… (about 15 s)" : "Reset demo"}</Button>
         </CardHeader>
         <CardContent>
-          <Table>
+          {resetting && <p className="mb-2 rounded-md bg-muted p-2 text-xs">Reseeding the examples. The list will reload when it finishes.</p>}
+          {!resetting && resetMsg && <p className="mb-2 rounded-md bg-muted p-2 text-xs">{resetMsg}</p>}
+          <Table className={resetting ? "pointer-events-none opacity-50" : undefined} aria-busy={resetting}>
             <THead><TR><TH>Document</TH><TH className="hidden sm:table-cell">Vendor</TH><TH className="text-right">Total</TH><TH>Outcome</TH><TH className="hidden md:table-cell">Source</TH></TR></THead>
             <TBody>
               {items.map((i) => (
-                <TR key={i.id} className="cursor-pointer hover:bg-muted/60" onClick={() => onOpen(i.id)}>
+                <TR key={i.id} className="cursor-pointer hover:bg-muted/60" onClick={() => { if (!resetting) onOpen(i.id); }}>
                   <TD className="font-medium">
                     <div className="max-w-[180px] truncate">{i.case_id ?? i.filename}</div>
                     <div className="text-xs text-muted-foreground">{i.media_type === "application/pdf" ? "PDF" : "Image"}</div>

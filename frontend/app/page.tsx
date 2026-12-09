@@ -35,6 +35,26 @@ export default function Home() {
   };
 
   const open = (id: string) => { setSelected(id); setTab("review"); };
+
+  // Document IDs are regenerated whenever the demo state is reseeded (Reset demo, or a restart of the free
+  // instance, which re-seeds its ephemeral SQLite). A tab opened earlier can therefore hold an ID that no longer
+  // exists. When a detail request returns 404, reload the Inbox and reopen the same seeded case under its new ID.
+  const recover = useCallback(async (staleId: string): Promise<boolean> => {
+    const prev = items.find((i) => i.id === staleId);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      let fresh: InboxItem[];
+      try { fresh = await api.inbox(); } catch { fresh = []; }
+      if (fresh.length) setItems(fresh);
+      if (!prev?.case_id || prev.source !== "seeded") break;
+      const match = fresh.find((i) => i.case_id === prev.case_id && i.source === "seeded" && i.id !== staleId);
+      if (match) { setSelected(match.id); return true; }
+      await new Promise((r) => setTimeout(r, 3000)); // a reset may still be reseeding
+    }
+    setSelected(null);
+    return false;
+  }, [items]);
+
+  const afterReset = useCallback(async () => { setSelected(null); await refresh(); }, [refresh]);
   const replay = cfg?.replay;
 
   return (
@@ -71,8 +91,8 @@ export default function Home() {
           <TabsTrigger value="review"><FileSearch />Review</TabsTrigger>
           <TabsTrigger value="results"><BarChart3 />Results</TabsTrigger>
         </TabsList>
-        <TabsContent value="inbox"><InboxView items={items} cfg={cfg} onOpen={open} onChanged={refresh} /></TabsContent>
-        <TabsContent value="review"><ReviewView id={selected} items={items} onSelect={setSelected} onChanged={refresh} /></TabsContent>
+        <TabsContent value="inbox"><InboxView items={items} cfg={cfg} onOpen={open} onChanged={refresh} onReset={afterReset} /></TabsContent>
+        <TabsContent value="review"><ReviewView id={selected} items={items} onSelect={setSelected} onChanged={refresh} onMissing={recover} /></TabsContent>
         <TabsContent value="results"><ResultsView active={tab === "results"} /></TabsContent>
       </Tabs>
       <footer className="mt-8 border-t pt-3 text-xs text-muted-foreground">

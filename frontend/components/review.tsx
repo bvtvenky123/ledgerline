@@ -19,7 +19,7 @@ function evBadge(e?: Evidence) {
   return <Badge variant="hold">{e.status.replace("_", " ")}</Badge>;
 }
 
-export function ReviewView({ id, items, onSelect, onChanged }: { id: string | null; items: InboxItem[]; onSelect: (id: string) => void; onChanged: () => void }) {
+export function ReviewView({ id, items, onSelect, onChanged, onMissing }: { id: string | null; items: InboxItem[]; onSelect: (id: string) => void; onChanged: () => void; onMissing: (id: string) => Promise<boolean> }) {
   const [d, setD] = useState<Detail | null>(null);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
@@ -31,7 +31,19 @@ export function ReviewView({ id, items, onSelect, onChanged }: { id: string | nu
   useEffect(() => {
     if (!id) return;
     setD(null); setEdits({}); setNote(""); setMsg(null); openedAt.current = Date.now();
-    api.detail(id).then(setD).catch((e) => setMsg(String(e.message)));
+    let cancelled = false;
+    api.detail(id).then((nd) => { if (!cancelled) setD(nd); }).catch(async (e) => {
+      if (cancelled) return;
+      if ((e as { status?: number }).status === 404) {
+        setMsg("This document was replaced when the demo was reseeded. Reloading the Inbox…");
+        const ok = await onMissing(id);
+        if (!ok && !cancelled) setMsg("This document is no longer in the demo (it was reset). Choose one from the Inbox.");
+        return;
+      }
+      setMsg(String(e.message));
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   const cur = d?.current ?? d?.original ?? null;
